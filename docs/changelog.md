@@ -1,5 +1,13 @@
 # Changelog (сайт petr-alekseev.ru)
 
+## 2026-12-19
+
+- **SEO, шаг 1 (LOW_QUALITY):** `privacy.html` и `consent.html` убраны из `sitemap.xml`, на страницах — `noindex, follow`.
+- **Фавиконка:** добавлен `favicon-120.png` (120×120) и подключение на боевых HTML-страницах (`BIG_FAVICON_ABSENT`).
+- **Блог-хаб** `/blog/`: содержательные `title` и description, вводный текст ~350 слов, лента всех 9 статей с датами и рубриками.
+- **Перелинковка:** блоки «Читайте также» (3 статьи), «Услуга и кейс» на статьях; блок «Статьи по теме» на 5 страницах услуг; оглавления по H2 на длинных статьях.
+- **Авторство:** блок автора на кейсах; `dateModified` и тексты автора на статьях; `lastmod` 2026-12-19 в sitemap для изменённых URL (22 URL в карте).
+
 ## 2026-11-08
 
 - **301 блог:** старый URL `blog/biznes-processy-v-malom-biznese-s-chego-nachat-esli-vse-derzhitsya-na-vas.html` → `blog/biznes-processy-malogo-biznesa.html` (корневой и `blog/.htaccess`, stub-страница на Reg.ru/nginx, `blog/article.php`); в `sitemap.xml` добавлен только новый адрес статьи.

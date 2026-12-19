@@ -349,3 +349,10 @@ body.v3 .btn.btn-tg:hover { background: var(--tg-deep); color: #fff; }
 .v3 .brands-list img[alt="Евроопт"]{max-height:40px}
 .v3 .brands-list li:hover img[alt="Евроопт"]{filter:none;opacity:1}
 @media(hover:none){.v3 .brands-list img{filter:none;opacity:.95}}
+
+.case-page-author{padding:48px 0 0}
+.case-page-author__inner{display:flex;gap:18px;align-items:flex-start;padding:24px 0;border-top:1px solid var(--line)}
+.case-page-author__inner img{border-radius:50%;object-fit:cover;flex-shrink:0}
+.case-page-author h2{font-size:1.15rem;margin:0 0 10px}
+.case-page-author p{margin:0 0 10px;font-size:15px;line-height:1.55;color:var(--ink-2)}
+.case-page-author a{font-weight:600}
