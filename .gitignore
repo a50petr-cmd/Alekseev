@@ -1,6 +1,7 @@
 .env
 .seo-reports/
 api/smtp.local.php
+api/form.local.php
 petr-alekseev-data/
 admin/config.local.php
 publish/config.local.php
