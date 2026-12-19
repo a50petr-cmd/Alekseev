@@ -244,8 +244,27 @@
     });
   }
 
+  function fetchFormToken(formState) {
+    return fetch("/api/form-token.php", { cache: "no-store" })
+      .then(function (response) {
+        return response.json().catch(function () {
+          return null;
+        });
+      })
+      .then(function (json) {
+        var t = json && json.t ? String(json.t) : "";
+        formState.token = t;
+        return t;
+      })
+      .catch(function () {
+        formState.token = "";
+        return "";
+      });
+  }
+
   document.querySelectorAll("[data-lead-form]").forEach(function (form) {
     var started = Date.now();
+    var formState = { token: "" };
     var status = form.querySelector("[data-lead-status]");
     var submit = form.querySelector("[type=submit]");
     var nameInput = form.querySelector('[name="name"]');
@@ -260,6 +279,15 @@
     });
 
     if (phoneInput) bindPhoneMask(phoneInput);
+
+    var tokenRequested = false;
+    function ensureFormToken() {
+      if (tokenRequested) return;
+      tokenRequested = true;
+      fetchFormToken(formState);
+    }
+    form.addEventListener("focusin", ensureFormToken, true);
+    setTimeout(ensureFormToken, 0);
 
     if (nameInput) nameInput.addEventListener("blur", function () { validateName(nameInput); });
     if (emailInput) emailInput.addEventListener("blur", function () { validateEmail(emailInput); });
@@ -336,6 +364,7 @@
       });
       var elapsed = (Date.now() - started) / 1000;
       data.set("_elapsed", String(elapsed));
+      data.set("_t", formState.token || "");
       if (phoneInput) data.set("phone", formatPhoneInput(phoneInput.value));
       if (telegramInput) {
         var tg = String(telegramInput.value || "").trim();
@@ -361,6 +390,7 @@
         }
         form.reset();
         started = Date.now();
+        fetchFormToken(formState);
         [nameInput, phoneInput, emailInput, telegramInput, taskInput, consentInput].forEach(function (el) {
           if (el) setFieldError(el, "");
         });
@@ -431,19 +461,20 @@
           });
         })
         .then(function (result) {
+          var payload = result.json || {};
+          if (payload.ok && payload.suspect) {
+            showSuccess({ track: false });
+            return;
+          }
           if (result.ok) {
             showSuccess();
             return;
           }
-          if (result.status === 429 && result.json && result.json.message) {
-            showError(null, { message: result.json.message });
+          if (result.status === 429 && payload.message) {
+            showError(null, { message: payload.message });
             return;
           }
-          if (result.json && result.json.error === "too_fast") {
-            showError(null, { message: "Подождите пару секунд и отправьте ещё раз." });
-            return;
-          }
-          showError(result.json && result.json.errors);
+          showError(payload.errors);
         })
         .catch(function () {
           showError();
