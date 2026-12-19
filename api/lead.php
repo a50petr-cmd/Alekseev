@@ -76,10 +76,260 @@ function client_ip(): string
     return $ip !== '' ? $ip : '0.0.0.0';
 }
 
+const MIN_FILL_SECONDS = 15;
+const MAX_TOKEN_AGE = 7200;
+const PHONE_DUP_SECONDS = 604800;
+
+function data_dir(): string
+{
+    $dir = __DIR__ . '/data';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0700, true);
+    }
+    return $dir;
+}
+
+/**
+ * @return array{secret:string,allow_local:bool}|null
+ */
+function load_form_config(): ?array
+{
+    $local = __DIR__ . '/form.local.php';
+    if (!is_file($local)) {
+        return null;
+    }
+    /** @var mixed $cfg */
+    $cfg = include $local;
+    if (!is_array($cfg)) {
+        return null;
+    }
+    $secret = trim((string)($cfg['secret'] ?? ''));
+    if ($secret === '' || $secret === 'CHANGE_ME_use_bin2hex_random_bytes_32') {
+        return null;
+    }
+    return [
+        'secret' => $secret,
+        'allow_local' => !empty($cfg['allow_local']),
+    ];
+}
+
+function spam_log_path(): string
+{
+    return data_dir() . '/spam.log';
+}
+
+function rotate_spam_log_if_needed(): void
+{
+    $path = spam_log_path();
+    if (!is_file($path)) {
+        return;
+    }
+    if (@filesize($path) <= 1048576) {
+        return;
+    }
+    @rename($path, data_dir() . '/spam.log.1');
+}
+
+function suspect(string $reason): never
+{
+    rotate_spam_log_if_needed();
+
+    $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if (mb_strlen($ua) > 200) {
+        $ua = mb_substr($ua, 0, 200);
+    }
+    $referer = strip_crlf((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    $name = trim((string)($_POST['name'] ?? ''));
+    $phone = trim((string)($_POST['phone'] ?? ''));
+    $email = trim((string)($_POST['email'] ?? ''));
+    $telegram = trim((string)($_POST['telegram'] ?? ''));
+    $task = trim((string)($_POST['task'] ?? ''));
+    if (mb_strlen($task) > 1000) {
+        $task = mb_substr($task, 0, 1000);
+    }
+
+    $entry = [
+        'time' => date('c'),
+        'reason' => $reason,
+        'ip' => client_ip(),
+        'ua' => $ua,
+        'referer' => $referer,
+        'name' => $name,
+        'phone' => $phone,
+        'email' => $email,
+        'telegram' => $telegram,
+        'task' => $task,
+    ];
+
+    @file_put_contents(
+        spam_log_path(),
+        json_encode($entry, JSON_UNESCAPED_UNICODE) . "\n",
+        FILE_APPEND | LOCK_EX
+    );
+
+    echo json_encode(['ok' => true, 'suspect' => true]);
+    exit;
+}
+
+function request_source_host(): ?string
+{
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        $host = parse_url($origin, PHP_URL_HOST);
+        return is_string($host) && $host !== '' ? strtolower($host) : null;
+    }
+    $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($referer !== '') {
+        $host = parse_url($referer, PHP_URL_HOST);
+        return is_string($host) && $host !== '' ? strtolower($host) : null;
+    }
+    return null;
+}
+
+function is_allowed_origin_host(?string $host, bool $allowLocal): bool
+{
+    if ($host === null) {
+        return false;
+    }
+    $allowed = ['petr-alekseev.ru', 'www.petr-alekseev.ru'];
+    if ($allowLocal) {
+        $allowed[] = 'localhost';
+        $allowed[] = '127.0.0.1';
+    }
+    return in_array($host, $allowed, true);
+}
+
+function verify_form_token(string $token, string $secret): ?int
+{
+    $parts = explode('.', $token, 2);
+    if (count($parts) !== 2) {
+        return null;
+    }
+    $ts = $parts[0];
+    $sig = $parts[1];
+    if ($ts === '' || $sig === '' || !ctype_digit($ts)) {
+        return null;
+    }
+    $expected = hash_hmac('sha256', $ts, $secret);
+    if (!hash_equals($expected, $sig)) {
+        return null;
+    }
+    return (int)$ts;
+}
+
+function is_spam_task(string $task): bool
+{
+    $norm = mb_strtolower(str_replace('ё', 'е', $task));
+    $trimmed = trim($norm);
+    if (mb_strlen($trimmed) < 15) {
+        return true;
+    }
+    $waPattern = '/(ват+с+ап+|вац+ап+|whats\s*app|пишите\s+(мне\s+)?в\s+(ват|вац|wh))/u';
+    if (!preg_match($waPattern, $trimmed)) {
+        return false;
+    }
+    $bizPattern = '/(магазин|склад|бизнес|процесс|сеть|выручк|франшиз|аудит|операц|команд|сотрудник|постав|логист|даркстор|розниц|производ|компан)/u';
+    return !preg_match($bizPattern, $trimmed);
+}
+
+function phone_hash_key(string $phoneDigits): string
+{
+    return hash('sha256', $phoneDigits);
+}
+
+/** @return bool true if duplicate within retention window */
+function is_duplicate_phone(string $phoneDigits): bool
+{
+    if ($phoneDigits === '' || strlen($phoneDigits) !== 11) {
+        return false;
+    }
+    $file = data_dir() . '/phones.json';
+    $now = time();
+    $key = phone_hash_key($phoneDigits);
+    $map = [];
+
+    $fp = @fopen($file, 'c+');
+    if ($fp === false) {
+        return false;
+    }
+
+    try {
+        if (!flock($fp, LOCK_EX)) {
+            return false;
+        }
+        $raw = stream_get_contents($fp);
+        $decoded = json_decode(is_string($raw) ? $raw : '', true);
+        if (is_array($decoded)) {
+            foreach ($decoded as $k => $v) {
+                if (!is_string($k)) {
+                    continue;
+                }
+                $ts = (int)$v;
+                if ($ts > 0 && ($now - $ts) < PHONE_DUP_SECONDS) {
+                    $map[$k] = $ts;
+                }
+            }
+        }
+        $dup = isset($map[$key]) && ($now - (int)$map[$key]) < PHONE_DUP_SECONDS;
+        flock($fp, LOCK_UN);
+        fclose($fp);
+        return $dup;
+    } catch (Throwable $e) {
+        @flock($fp, LOCK_UN);
+        @fclose($fp);
+        return false;
+    }
+}
+
+function record_phone_submission(string $phoneDigits): void
+{
+    if ($phoneDigits === '' || strlen($phoneDigits) !== 11) {
+        return;
+    }
+    $file = data_dir() . '/phones.json';
+    $now = time();
+    $key = phone_hash_key($phoneDigits);
+
+    $fp = @fopen($file, 'c+');
+    if ($fp === false) {
+        return;
+    }
+
+    try {
+        if (!flock($fp, LOCK_EX)) {
+            return;
+        }
+        $raw = stream_get_contents($fp);
+        $decoded = json_decode(is_string($raw) ? $raw : '', true);
+        $map = [];
+        if (is_array($decoded)) {
+            foreach ($decoded as $k => $v) {
+                if (!is_string($k)) {
+                    continue;
+                }
+                $ts = (int)$v;
+                if ($ts > 0 && ($now - $ts) < PHONE_DUP_SECONDS) {
+                    $map[$k] = $ts;
+                }
+            }
+        }
+        $map[$key] = $now;
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($map));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+        fclose($fp);
+    } catch (Throwable $e) {
+        @flock($fp, LOCK_UN);
+        @fclose($fp);
+    }
+}
+
 /** @return bool true if allowed, false if limit exceeded */
 function rate_limit_allow(string $ip): bool
 {
-    $dir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'pa_lead_rate_v2';
+    $dir = data_dir() . '/rate';
     if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
         return true;
     }
@@ -87,7 +337,7 @@ function rate_limit_allow(string $ip): bool
     $file = $dir . DIRECTORY_SEPARATOR . hash('sha256', $ip) . '.json';
     $now = time();
     $window = 3600;
-    $max = 5;
+    $max = 3;
     $times = [];
 
     $fp = @fopen($file, 'c+');
@@ -129,6 +379,8 @@ function rate_limit_allow(string $ip): bool
     }
 }
 
+$formCfg = load_form_config();
+
 $name = trim((string)($_POST['name'] ?? ''));
 $phone = trim((string)($_POST['phone'] ?? ''));
 $email = trim((string)($_POST['email'] ?? ''));
@@ -138,14 +390,35 @@ $consent = isset($_POST['consent']);
 $honeypot = trim((string)($_POST['website'] ?? ''));
 
 if ($honeypot !== '') {
-    echo json_encode(['ok' => true]);
-    exit;
+    suspect('honeypot');
 }
 
-if (!isset($_POST['_elapsed']) || (float)$_POST['_elapsed'] < 3) {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'too_fast']);
-    exit;
+$allowLocal = $formCfg !== null && $formCfg['allow_local'];
+$sourceHost = request_source_host();
+if ($sourceHost === null) {
+    suspect('no_origin');
+}
+if (!is_allowed_origin_host($sourceHost, $allowLocal)) {
+    suspect('origin');
+}
+
+$tokenRaw = trim((string)($_POST['_t'] ?? ''));
+if ($formCfg !== null) {
+    $tokenTs = verify_form_token($tokenRaw, $formCfg['secret']);
+    if ($tokenTs === null) {
+        suspect('token');
+    }
+    $age = time() - $tokenTs;
+    if ($age > MAX_TOKEN_AGE) {
+        suspect('token');
+    }
+    if ($age < MIN_FILL_SECONDS) {
+        suspect('too_fast');
+    }
+} else {
+    if (!isset($_POST['_elapsed']) || (float)$_POST['_elapsed'] < MIN_FILL_SECONDS) {
+        suspect('token_disabled');
+    }
 }
 
 $errors = [];
@@ -189,6 +462,14 @@ if ($errors !== []) {
     http_response_code(422);
     echo json_encode(['ok' => false, 'errors' => $errors], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+if (is_spam_task($task)) {
+    suspect('spam_text');
+}
+
+if (is_duplicate_phone($phoneDigits)) {
+    suspect('dup_phone');
 }
 
 if (!rate_limit_allow(client_ip())) {
@@ -244,6 +525,8 @@ if (!$mailResult['ok']) {
     echo json_encode(['ok' => false, 'error' => 'mail', 'via' => $mailResult['via']], JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+record_phone_submission($phoneDigits);
 
 echo json_encode(['ok' => true, 'via' => $mailResult['via']], JSON_UNESCAPED_UNICODE);
 
