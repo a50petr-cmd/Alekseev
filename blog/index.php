@@ -10,12 +10,12 @@ $cards = bj_render_index_cards($posts);
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Блог — Пётр Алексеев</title>
-  <meta name="description" content="Статьи об операционном управлении, ритейле, быстрой доставке и дарксторах — практика Петра Алексеева.">
+  <title>Блог об операционном управлении в ритейле и доставке — Пётр Алексеев</title>
+  <meta name="description" content="Практические статьи об операционке: розница, магазины у дома, франшизы, дарксторы и быстрая доставка. Опыт операционного директора на аутсорсе без воды.">
   <link rel="canonical" href="https://petr-alekseev.ru/blog/">
   <meta name="robots" content="index,follow">
-  <meta property="og:title" content="Блог — Пётр Алексеев">
-  <meta property="og:description" content="Статьи об операционном управлении, ритейле, быстрой доставке и дарксторах — практика Петра Алексеева.">
+  <meta property="og:title" content="Блог об операционном управлении в ритейле и доставке — Пётр Алексеев">
+  <meta property="og:description" content="Практические статьи об операционке: розница, магазины у дома, франшизы, дарксторы и быстрая доставка. Опыт операционного директора на аутсорсе без воды.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://petr-alekseev.ru/blog/">
   <meta property="og:locale" content="ru_RU">
@@ -24,37 +24,23 @@ $cards = bj_render_index_cards($posts);
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Блог — Пётр Алексеев">
-  <meta name="twitter:description" content="Статьи об операционном управлении, ритейле, быстрой доставке и дарксторах — практика Петра Алексеева.">
+  <meta name="twitter:title" content="Блог об операционном управлении в ритейле и доставке — Пётр Алексеев">
+  <meta name="twitter:description" content="Практические статьи об операционке: розница, магазины у дома, франшизы, дарксторы и быстрая доставка. Опыт операционного директора на аутсорсе без воды.">
   <meta name="twitter:image" content="https://petr-alekseev.ru/assets/images/og-image.jpg">
   <meta name="yandex-verification" content="36d2c01f5201e09b">
   <meta name="theme-color" content="#0f1411">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">
-  <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<?php echo bj_head_favicon_links(); ?>
+
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
   <link rel="stylesheet" href="/assets/css/site.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/blog.css?v=20261102a">
+  <link rel="stylesheet" href="/assets/css/blog.css?v=20261219a">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://petr-alekseev.ru/" },
-          { "@type": "ListItem", "position": 2, "name": "Блог", "item": "https://petr-alekseev.ru/blog/" }
-        ]
-      },
-      {
-        "@type": "Blog",
-        "name": "Блог — Пётр Алексеев",
-        "url": "https://petr-alekseev.ru/blog/",
-        "description": "Статьи об операционном управлении, ритейле, быстрой доставке и дарксторах — практика Петра Алексеева.",
-        "inLanguage": "ru-RU",
-        "author": { "@type": "Person", "name": "Пётр Алексеев", "url": "https://petr-alekseev.ru/" }
-      }
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://petr-alekseev.ru/" },
+      { "@type": "ListItem", "position": 2, "name": "Блог", "item": "https://petr-alekseev.ru/blog/" }
     ]
   }
   </script>
@@ -79,8 +65,15 @@ $cards = bj_render_index_cards($posts);
     <div class="bj-wrap">
       <header class="b-head">
         <h1>Блог</h1>
-        <p>Практика операционного управления: ритейл, доставка, дарксторы. Кейсы, разборы и мнение о новостях рынка.</p>
+        <p>Операционка в рознице и доставке: процессы, метрики, ответственность — без «успешного успеха».</p>
       </header>
+
+      <div class="b-intro prose">
+        <p>Я пишу для собственников и руководителей, у которых бизнес уже работает, но управлять им всё ещё тяжело. Когда выручка есть, а прибыль утекает в списания, простои и переделки. Когда второй магазин открыть хочется, но первый без вас не живёт. Когда запускаете даркстор или франшизу и нужно понять, где порвётся процесс, а не где нарисовать красивую презентацию.</p>
+        <p>Более 18 лет я в операционном управлении ритейла и e-commerce: сети, магазины у дома, быстрая доставка, склады. Работал и как штатный директор, и как внешний: беру операционку на 3–6 месяцев, разбираю, как процессы устроены на самом деле, и довожу изменения до цифр в отчёте. В блоге — не пересказ учебников, а разборы с поля: что проверить до открытия второй точки, почему готовый продукт может не взлететь без бюджета на продвижение, как устроена экономика дарксторов сейчас, куда смотреть при выборе франшизы.</p>
+        <p>Темы здесь скучные в хорошем смысле: владельцы процессов, отчёт дня, чек-листы вместо «тушения пожаров», согласование целей между доставкой и магазином. Если вам близок язык ФОТ, цикла заказа и ответственности за метрику — вы по адресу. Если нужен только вдохновляющий пинтерест про «масштабирование мышления», честно: это не сюда.</p>
+        <p>Новые материалы выходят не по расписанию, а когда есть что сказать по делу. Самое свежее — вверху ленты. Узнали себя в тексте — можно <a href="/operations-director.html#contact">обсудить задачу</a>: первые 30 минут знакомства бесплатно.</p>
+      </div>
 
       <?php echo $cards; ?>
 
