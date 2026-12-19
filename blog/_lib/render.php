@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/store.php';
 
+/** Общие <link rel="icon"> для PHP-страниц блога */
+function bj_head_favicon_links(): string
+{
+    return '  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">' . "\n"
+        . '  <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">' . "\n"
+        . '  <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">' . "\n"
+        . '  <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">' . "\n"
+        . '  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">';
+}
+
 /**
  * @param array<string,mixed> $post
  * @param array{preview?:bool,coverUrl?:string,related?:?array{title:string,url:string}} $opts
@@ -74,10 +84,7 @@ function bj_render_article_page(array $post, array $opts = []): string
   <meta name="twitter:image" content="' . $e($ogImage) . '">
   <meta name="yandex-verification" content="36d2c01f5201e09b">
   <meta name="theme-color" content="#0f1411">
-  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/assets/favicon.png" type="image/png" sizes="32x32">
-  <link rel="icon" href="/assets/favicon-48.png" type="image/png" sizes="48x48">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+' . bj_head_favicon_links() . '
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
   <link rel="stylesheet" href="/assets/css/site.css?v=20261108b">
   <link rel="stylesheet" href="/assets/css/blog.css?v=20261102a">
