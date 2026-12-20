@@ -466,6 +466,64 @@ img.ava {
   color: var(--bj-accent);
 }
 
+/* Лента /blog/: компактное интро на всю ширину, первая карточка в первом экране */
+body.theme-site[data-page="blog"] .b-head {
+  padding: 36px 0 18px;
+}
+
+body.theme-site[data-page="blog"] .b-intro.prose {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 10px 0 14px;
+  font-family: var(--bj-sans);
+  font-size: 16px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+body.theme-site[data-page="blog"] .b-intro.prose > * {
+  max-width: none;
+  margin-inline: 0;
+}
+
+body.theme-site[data-page="blog"] .b-intro.prose p {
+  margin: 0 0 0.4em;
+  text-align: left;
+  hyphens: none;
+}
+
+body.theme-site[data-page="blog"] .b-intro.prose p:last-child {
+  margin-bottom: 0;
+}
+
+body.theme-site[data-page="blog"] .feature:first-of-type {
+  padding-top: 28px;
+}
+
+.b-blog-links {
+  padding: 20px 0 0;
+  border-top: 1px solid var(--bj-rule);
+  font-family: var(--bj-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--bj-ink-3);
+}
+
+.b-blog-links p {
+  margin: 0;
+  text-align: left;
+}
+
+.b-blog-links a {
+  color: var(--bj-accent);
+  text-decoration: none;
+}
+
+.b-blog-links a:hover {
+  text-decoration: underline;
+}
+
 .article-toc {
   max-width: 680px;
   margin: 0 auto 28px;
@@ -756,6 +814,24 @@ img.ava {
 
   .b-head {
     padding: 40px 0 28px;
+  }
+
+  body.theme-site[data-page="blog"] .b-head {
+    padding: 28px 0 14px;
+  }
+
+  body.theme-site[data-page="blog"] .b-intro.prose {
+    padding: 8px 0 12px;
+    font-size: 15px;
+    line-height: 1.42;
+  }
+
+  body.theme-site[data-page="blog"] .feature:first-of-type {
+    padding-top: 20px;
+  }
+
+  body.theme-site[data-page="blog"] .cover {
+    min-height: 180px;
   }
 }
 
