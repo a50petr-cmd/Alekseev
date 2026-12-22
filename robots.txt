@@ -7,29 +7,4 @@ Disallow: /blog/inbox/
 Disallow: /publish/
 Disallow: /admin/
 
-# Search and AI crawlers — same public pages as above (including /llms.txt)
-User-agent: Yandex
-Allow: /
-
-User-agent: Googlebot
-Allow: /
-
-User-agent: GPTBot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: anthropic-ai
-Allow: /
-
 Sitemap: https://petr-alekseev.ru/sitemap.xml
