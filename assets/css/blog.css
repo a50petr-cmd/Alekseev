@@ -201,6 +201,52 @@ img.ava {
   margin-top: 0.55em;
 }
 
+.prose h3 {
+  font-family: var(--bj-serif);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.25;
+  margin: 1.6em 0 0.65em;
+  color: var(--bj-ink);
+}
+
+.prose .table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 0 1.15em;
+  max-width: 100%;
+  border-top: 1px solid var(--bj-rule);
+  border-bottom: 1px solid var(--bj-rule);
+}
+
+.prose .table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--bj-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  min-width: 560px;
+}
+
+.prose .table-wrap th,
+.prose .table-wrap td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bj-rule);
+  vertical-align: top;
+}
+
+.prose .table-wrap th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bj-ink-3);
+}
+
+.prose .table-wrap tr:last-child td {
+  border-bottom: 0;
+}
+
 .stat {
   display: flex;
   gap: 28px;
