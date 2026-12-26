@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
   <link rel="stylesheet" href="/assets/css/site.css?v=20261112">
   <link rel="stylesheet" href="/assets/css/v3.css?v=20261219a">
+  <link rel="stylesheet" href="/assets/css/audit-tool.css?v=20261222">
   <style>
     .price-table{width:100%;border-collapse:collapse;margin-top:12px}
     .price-table td{padding:12px 8px;border-bottom:1px solid rgba(127,127,127,.25);vertical-align:top}
@@ -148,7 +149,7 @@
         <p class="eyebrow"><span>Чек-лист</span> 30 пунктов · 15 минут</p>
         <h1>Чек-лист проверки магазина: 30 пунктов для собственника</h1>
         <p class="lead">Пройдите по списку на точке и отметьте то, что у вас действительно работает. За 15 минут станет видно, где магазин теряет деньги. Это те же вопросы, с которых я начинаю аудит розничной точки.</p>
-        <p style="margin-top:18px"><a class="btn btn-primary" href="#checklist">Пройти чек-лист</a> <button class="btn" type="button" onclick="window.print()">Распечатать</button></p>
+        <p style="margin-top:18px"><a class="btn btn-primary" href="#express-audit">Экспресс-аудит за 10 минут</a> <a class="btn btn-ghost" href="#checklist">Чек-лист на 30 пунктов</a> <button class="btn btn-ghost" type="button" onclick="window.print()">Распечатать</button></p>
       </div>
     </div>
 
@@ -158,7 +159,36 @@
         <p>Отмечайте пункт, только если это правда сегодня, а не «должно быть так». Лучше проходить список в магазине, а не по памяти. Отметки сохраняются в вашем браузере и никуда не отправляются.</p>
       </section>
 
+      <section id="express-audit" class="express-audit" aria-labelledby="express-audit-title">
+        <p class="eyebrow"><span>Экспресс-аудит</span> 20 пунктов · баллы · слабые места</p>
+        <h2 id="express-audit-title">Интерактивный экспресс-аудит магазина</h2>
+        <p>20 прикладных вопросов по четырём блокам. На каждый пункт — «Да», «Частично» или «Нет». В конце увидите балл из 100, какой блок проседает сильнее и что сделать на этой неделе. Ответы хранятся только в вашем браузере.</p>
+        <div class="express-audit__head">
+          <p class="express-audit__progress-text" data-audit-progress>Отвечено 0 из 20</p>
+          <div class="express-audit__progress-bar" aria-hidden="true"><span class="express-audit__progress-fill" data-audit-progress-fill></span></div>
+          <button class="btn btn-small express-audit__reset" type="button" data-audit-reset>Сбросить</button>
+        </div>
+        <div data-audit-questions></div>
+        <div class="express-audit-results" data-audit-results aria-live="polite">
+          <p class="express-audit-results__score" data-audit-score>—</p>
+          <p class="express-audit-results__status" data-audit-status>Ответьте минимум на 5 пунктов</p>
+          <p class="express-audit-results__hint" data-audit-hint>Итог и слабые места появятся по мере прохождения.</p>
+          <div class="express-audit-results__blocks" data-audit-blocks></div>
+          <div class="express-audit-results__holes" data-audit-holes hidden>
+            <h3>Главные дыры</h3>
+            <ul data-audit-holes-list></ul>
+          </div>
+          <div class="express-audit-results__actions">
+            <button class="btn btn-small" type="button" data-audit-copy>Скопировать итоги</button>
+            <span class="express-audit-results__copied" data-audit-copied aria-live="polite">Скопировано</span>
+            <a class="btn btn-primary" href="https://t.me/PetroAlekseev" data-goal="click_primary_cta">Обсудить результаты за 30 минут бесплатно</a>
+            <a class="btn btn-ghost" href="#contact" data-goal="click_primary_cta">Оставить заявку</a>
+          </div>
+        </div>
+      </section>
+
       <section>
+        <p class="eyebrow"><span>Чек-лист</span> 30 пунктов для печати</p>
         <h2>Товар и полка</h2>
         <ol class="cl" start="1">
           <li><label><input type="checkbox" data-cl> <span>Ходовые позиции есть на полке каждый день, включая вечер пятницы</span></label></li>
@@ -409,6 +439,7 @@
 
   <script src="/assets/js/main.js"></script>
   <script src="/assets/js/goals.js"></script>
+  <script src="/assets/js/audit-tool.js?v=20261222"></script>
   <script src="/assets/js/lead-form.js"></script>
 </body>
 </html>
