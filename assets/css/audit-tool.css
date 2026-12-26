@@ -1,4 +1,13 @@
 /* Экспресс-аудит — только chek-list-magazina.html */
+#express-audit,
+#checklist {
+  scroll-margin-top: 96px;
+}
+
+#express-audit > .eyebrow span {
+  white-space: nowrap;
+}
+
 .express-audit {
   margin: 28px 0 40px;
   padding: 20px 18px 24px;
