@@ -45,12 +45,15 @@ RewriteRule ^checklists/franchise\.html$ /upakovka-franshizy.html [R=301,L]
 RewriteRule ^checklists/(import|logistics)\.html$ /blog/ [R=301,L]
 </IfModule>
 
-# Закрыть служебные файлы (robots.txt и blog/posts.json доступны)
+# Закрыть служебные файлы (robots.txt, llms.txt и blog/posts.json доступны)
 <IfModule mod_authz_core.c>
   <FilesMatch "\.(md|mjs|json|txt|bundle|example)$">
     Require all denied
   </FilesMatch>
   <Files "robots.txt">
+    Require all granted
+  </Files>
+  <Files "llms.txt">
     Require all granted
   </Files>
   <Files "15cc1411bc624812835571494ad154e0.txt">
@@ -63,6 +66,9 @@ RewriteRule ^checklists/(import|logistics)\.html$ /blog/ [R=301,L]
 
 # Заголовки безопасности
 <IfModule mod_headers.c>
+  <Files "llms.txt">
+    Header set Content-Type "text/plain; charset=UTF-8"
+  </Files>
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
   # X-Frame-Options не умеет allowlist и перекрывает CSP. Карты Метрики/Вебвизор — только frame-ancestors.
