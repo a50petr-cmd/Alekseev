@@ -215,8 +215,31 @@ body.v3 .btn.btn-tg:hover { background: var(--tg-deep); color: #fff; }
 .v3 .form-card .lead-form { margin-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .v3 .form-card .lead-form label { color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
 .v3 .form-card .lead-form input:not([type="checkbox"]), .v3 .form-card .lead-form textarea { border-radius: var(--r-md); border: 1px solid #c3cfc8; padding: 12px 14px; min-height: 48px; }
-.v3 .form-card .lead-form .check { display: flex; gap: 12px; align-items: flex-start; }
-.v3 .form-card .lead-form .check input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 2px; }
+.v3 .form-card .lead-form label.check {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
+}
+.v3 .form-card .lead-form label.check input[type="checkbox"] {
+  grid-column: 1;
+  grid-row: 1;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+}
+.v3 .form-card .lead-form label.check > span:not(.field-error) {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.v3 .form-card .lead-form label.check > .field-error {
+  grid-column: 2;
+  grid-row: 2;
+}
 .v3 .form-card .lead-form .wide, .v3 .form-card .lead-form .check, .v3 .form-card .lead-form button, .v3 .form-card .lead-form .lead-status, .v3 .form-card .lead-form .hp, .v3 .form-card .lead-form .lead-form-contact-note, .v3 .form-card .lead-form .lead-form-contact-error { grid-column: 1 / -1; }
 .v3 .form-card .lead-form .check { color: var(--ink-2); font-weight: 400; }
 .v3 .form-card .lead-form .check a { color: var(--accent-deep); }
@@ -281,8 +304,6 @@ body.v3 .btn.btn-tg:hover { background: var(--tg-deep); color: #fff; }
 .v3 .case:not(.case--main) .case-nums strong { font-size: 1.1875rem; }
 .v3 .case:not(.case--main) .case-nums > div { padding: 14px 16px; }
 .v3 .case-nums em { font-style: normal; color: #8fa196; }
-.v3 .form-card .lead-form .check { flex-wrap: nowrap; }
-.v3 .form-card .lead-form .check > span:not(.field-error) { flex: 1; min-width: 0; }
 .v3 .brands-list img[alt="Евроопт"] { filter: grayscale(1) brightness(.5) contrast(1.4); opacity: .9; }
 
 /* footer (inner pages) */
