@@ -494,6 +494,7 @@
     }
 
     renderProgress();
+    notifyChange();
 
     window.petrExpressAudit = {
       getAnswers: function () {

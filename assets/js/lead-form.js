@@ -18,6 +18,9 @@
   function normalizePhoneDigits(raw) {
     var d = digitsOnly(raw);
     if (!d) return "";
+    if (d.length >= 11) {
+      return "7" + d.slice(-10);
+    }
     if (d.charAt(0) === "8") d = "7" + d.slice(1);
     if (d.charAt(0) !== "7") d = "7" + d;
     return d.slice(0, 11);
@@ -297,6 +300,18 @@
 
   function bindPhoneMask(input) {
     function applyMask() {
+      var digits = digitsOnly(input.value);
+      if (digits.length >= 11) {
+        var formatted = formatPhoneFromDigits(normalizePhoneDigits(digits));
+        if (formatted !== input.value) {
+          input.value = formatted;
+          try {
+            var pos = formatted.length;
+            input.setSelectionRange(pos, pos);
+          } catch (_) {}
+        }
+        return;
+      }
       var before = input.value;
       var formatted = formatPhoneInput(before);
       if (formatted === before) return;
@@ -373,18 +388,23 @@
     return el;
   }
 
-  function syncChecklistLeadExtras(form, taskInput) {
-    if (!isChecklistLandingPage()) return;
-    var diagField = ensureDiagnosticsField(form);
-    var diag = buildDiagnosticsPayload();
-    diagField.value = diag;
+  function applyTaskPrefill(taskInput) {
     if (!taskInput || taskInput.dataset.userEdited === "1") return;
-    if (String(taskInput.value || "").trim()) return;
     var prefill = buildTaskPrefillText();
     if (prefill) {
       taskInput.value = prefill;
       taskInput.dataset.prefilled = "1";
+    } else if (taskInput.dataset.prefilled === "1") {
+      taskInput.value = "";
+      delete taskInput.dataset.prefilled;
     }
+  }
+
+  function syncChecklistLeadExtras(form, taskInput) {
+    if (!isChecklistLandingPage()) return;
+    var diagField = ensureDiagnosticsField(form);
+    diagField.value = buildDiagnosticsPayload();
+    applyTaskPrefill(taskInput);
   }
 
   document.querySelectorAll("[data-lead-form]").forEach(function (form) {
@@ -406,16 +426,10 @@
     if (phoneInput) bindPhoneMask(phoneInput);
 
     if (taskInput) {
-      taskInput.addEventListener("input", function () {
-        if (taskInput.dataset.prefilled === "1") {
-          var expected = buildTaskPrefillText();
-          if (String(taskInput.value || "") !== expected) {
-            taskInput.dataset.userEdited = "1";
-            delete taskInput.dataset.prefilled;
-          }
-        } else {
-          taskInput.dataset.userEdited = "1";
-        }
+      taskInput.addEventListener("input", function (event) {
+        if (event && event.isTrusted === false) return;
+        taskInput.dataset.userEdited = "1";
+        delete taskInput.dataset.prefilled;
       });
     }
 

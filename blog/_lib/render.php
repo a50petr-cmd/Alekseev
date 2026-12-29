@@ -86,7 +86,7 @@ function bj_render_article_page(array $post, array $opts = []): string
   <meta name="theme-color" content="#0f1411">
 ' . bj_head_favicon_links() . '
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261108b">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229">
   <link rel="stylesheet" href="/assets/css/blog.css?v=20261102a">
   <script type="application/ld+json">
   {
@@ -203,7 +203,7 @@ function bj_render_article_page(array $post, array $opts = []): string
     </div>
   </footer>
   <a class="float-chat" href="https://t.me/PetroAlekseev" target="_blank" rel="noopener" aria-label="Написать в Telegram @PetroAlekseev"></a>
-  <script src="/assets/js/consent.js"></script>
+  <script src="/assets/js/consent.js?v=20261229"></script>
 <script type="text/javascript">
    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
    m[i].l=1*new Date();

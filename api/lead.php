@@ -25,6 +25,9 @@ function normalize_phone_digits(string $raw): string
     if ($d === '') {
         return '';
     }
+    if (strlen($d) >= 11) {
+        return '7' . substr($d, -10);
+    }
     if ($d[0] === '8') {
         $d = '7' . substr($d, 1);
     }
@@ -221,8 +224,8 @@ function is_spam_task(string $task): bool
 {
     $norm = mb_strtolower(str_replace('ё', 'е', $task));
     $trimmed = trim($norm);
-    if (mb_strlen($trimmed) < 15) {
-        return true;
+    if ($trimmed === '') {
+        return false;
     }
     $waPattern = '/(ват+с+ап+|вац+ап+|whats\s*app|пишите\s+(мне\s+)?в\s+(ват|вац|wh))/u';
     if (!preg_match($waPattern, $trimmed)) {
