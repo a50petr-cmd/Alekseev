@@ -765,7 +765,7 @@ h3 {
   margin-top: 22px;
 }
 
-.lead-form label {
+.lead-form label:not(.check) {
   display: grid;
   gap: 6px;
   font-size: 14px;
@@ -808,13 +808,19 @@ h3 {
   resize: vertical;
 }
 
-.lead-form .check {
+.lead-form label.check {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-wrap: nowrap;
   align-items: flex-start;
+  gap: 10px;
   font-weight: 500;
   font-size: 14px;
+  cursor: pointer;
+}
+
+.lead-form label.check > span:not(.field-error) {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .lead-form .check .field-error {
@@ -822,14 +828,15 @@ h3 {
   margin-top: 2px;
 }
 
-.lead-form .check input[type="checkbox"] {
+.lead-form label.check input[type="checkbox"] {
   appearance: auto;
   -webkit-appearance: checkbox;
-  width: 1.15em;
-  height: 1.15em;
-  min-width: 1.15em;
-  margin: 0.2em 0 0;
-  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  flex: 0 0 auto;
   accent-color: #14b8a6;
   cursor: pointer;
 }
