@@ -3,7 +3,7 @@
   var ENDPOINT = "/api/lead.php";
 
   var MSG = {
-    phoneInvalid: "Введите телефон полностью: +7 (___) ___-__-__",
+    phoneInvalid: "Проверьте номер телефона",
     emailInvalid: "Проверьте почту, например name@mail.ru",
     telegramInvalid: "Введите ник Telegram, например @username",
     nameEmpty: "Укажите имя",
@@ -15,38 +15,49 @@
     return String(value || "").replace(/\D/g, "");
   }
 
-  function normalizePhoneDigits(raw) {
+  function nationalTenDigits(raw) {
     var d = digitsOnly(raw);
-    if (!d) return "";
-    if (d.charAt(0) === "8") d = "7" + d.slice(1);
-    if (d.charAt(0) !== "7") d = "7" + d;
-    return d.slice(0, 11);
+    if (!d) return null;
+    if (d.length === 11 && (d.charAt(0) === "7" || d.charAt(0) === "8")) {
+      d = d.slice(1);
+    }
+    if (d.length === 10) {
+      return d;
+    }
+    return null;
   }
 
-  function formatPhoneFromDigits(d) {
-    if (!d) return "";
-    var rest = d.charAt(0) === "7" ? d.slice(1) : d;
-    var out = "+7";
-    if (!rest.length) return out;
-    out += " (" + rest.slice(0, Math.min(3, rest.length));
-    if (rest.length < 3) return out;
-    out += ")";
-    if (rest.length === 3) return out;
-    out += " " + rest.slice(3, Math.min(6, rest.length));
-    if (rest.length <= 6) return out;
-    out += "-" + rest.slice(6, Math.min(8, rest.length));
-    if (rest.length <= 8) return out;
-    out += "-" + rest.slice(8, Math.min(10, rest.length));
-    return out;
+  function normalizePhoneDigits(raw) {
+    var national = nationalTenDigits(raw);
+    if (!national) return "";
+    return "7" + national;
   }
 
-  function formatPhoneInput(raw) {
-    return formatPhoneFromDigits(normalizePhoneDigits(raw));
+  function formatPhoneFromNational(national) {
+    return (
+      "+7 (" +
+      national.slice(0, 3) +
+      ") " +
+      national.slice(3, 6) +
+      "-" +
+      national.slice(6, 8) +
+      "-" +
+      national.slice(8, 10)
+    );
+  }
+
+  function formatPhoneDisplay(raw) {
+    var national = nationalTenDigits(raw);
+    if (!national) return null;
+    return formatPhoneFromNational(national);
   }
 
   function isValidPhone(raw) {
-    var d = normalizePhoneDigits(raw);
-    return d.length === 11 && d.charAt(0) === "7";
+    return nationalTenDigits(raw) !== null;
+  }
+
+  function filterPhoneInputValue(value) {
+    return String(value || "").replace(/[^\d+\s()\-]/g, "");
   }
 
   function isValidEmail(raw) {
@@ -83,6 +94,85 @@
     return /chek-list-magazina\.html$/i.test(location.pathname || "");
   }
 
+  var EXPRESS_AUDIT_BLOCK_TITLES = [
+    "Зал, полки и покупательский опыт",
+    "Персонал и смены",
+    "Товар, запасы и списания",
+    "Деньги, учёт и управление",
+  ];
+
+  function loadExpressAuditAnswersFromStorage() {
+    try {
+      var raw = localStorage.getItem("pa_express_audit_v1");
+      if (!raw) return null;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr) || arr.length !== 20) return null;
+      return arr.map(function (v) {
+        if (v === 0 || v === 1 || v === 2) return v;
+        return null;
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function statusForAuditPercent(pct) {
+    if (pct >= 75) return "Крепкая база: есть точечные резервы";
+    if (pct >= 50) return "Держится на собственнике: нужна система";
+    return "Критическая зона: деньги утекают в операционке";
+  }
+
+  function expressAuditStatsFromStorage(answers) {
+    var TOTAL = 20;
+    var MAX_PER_ITEM = 2;
+    var answered = answers.filter(function (v) {
+      return v !== null && v !== undefined;
+    }).length;
+    if (!answered) return null;
+    var score = answers.reduce(function (sum, v) {
+      return sum + (typeof v === "number" ? v : 0);
+    }, 0);
+    var pct = Math.round((score / (answered * MAX_PER_ITEM)) * 100);
+    var weak = [];
+    EXPRESS_AUDIT_BLOCK_TITLES.forEach(function (title, bi) {
+      var slice = answers.slice(bi * 5, bi * 5 + 5);
+      var inBlock = slice.filter(function (v) {
+        return v !== null && v !== undefined;
+      }).length;
+      if (!inBlock) return;
+      var blockScore = slice.reduce(function (sum, v) {
+        return sum + (typeof v === "number" ? v : 0);
+      }, 0);
+      var bp = Math.round((blockScore / (inBlock * MAX_PER_ITEM)) * 100);
+      if (bp < 50) weak.push(title);
+    });
+    return {
+      answered: answered,
+      percent: pct,
+      complete: answered === TOTAL,
+      status: answered === TOTAL ? statusForAuditPercent(pct) : "",
+      weak: weak,
+    };
+  }
+
+  function getExpressAuditStats() {
+    if (window.petrExpressAudit && typeof window.petrExpressAudit.getAnsweredCount === "function") {
+      var n = window.petrExpressAudit.getAnsweredCount();
+      if (n > 0) {
+        return {
+          answered: n,
+          percent: window.petrExpressAudit.getPercent(),
+          complete: window.petrExpressAudit.isComplete(),
+          status: window.petrExpressAudit.isComplete() ? window.petrExpressAudit.getStatusText() || "" : "",
+          weak: window.petrExpressAudit.getWeakBlockTitles() || [],
+        };
+      }
+    }
+    var answers = loadExpressAuditAnswersFromStorage();
+    if (!answers) return null;
+    return expressAuditStatsFromStorage(answers);
+  }
+
   function checklistCheckedCount() {
     try {
       var raw = localStorage.getItem("pa_checklist_v1");
@@ -100,20 +190,22 @@
   function buildDiagnosticsPayload() {
     if (!isChecklistLandingPage()) return "";
     var lines = [];
-    var audit = window.petrExpressAudit;
-    if (audit && typeof audit.getAnsweredCount === "function" && audit.getAnsweredCount() > 0) {
-      var n = audit.getAnsweredCount();
-      var pct = audit.getPercent();
-      if (audit.isComplete()) {
+    var stats = getExpressAuditStats();
+    if (stats && stats.answered > 0) {
+      if (stats.complete) {
         lines.push(
-          "Экспресс-аудит: " + pct + "/100 — " + (audit.getStatusText() || "")
+          "Экспресс-аудит: " +
+            stats.percent +
+            "/100" +
+            (stats.status ? " — " + stats.status : "")
         );
       } else {
-        lines.push("Экспресс-аудит (предварительно, " + n + "/20): " + pct + "/100");
+        lines.push(
+          "Экспресс-аудит (предварительно, " + stats.answered + "/20): " + stats.percent + "/100"
+        );
       }
-      var weak = audit.getWeakBlockTitles();
-      if (weak && weak.length) {
-        lines.push("Слабые блоки: " + weak.join("; "));
+      if (stats.weak && stats.weak.length) {
+        lines.push("Слабые блоки: " + stats.weak.join("; "));
       }
     }
     var cl = checklistCheckedCount();
@@ -295,52 +387,47 @@
     return true;
   }
 
-  function bindPhoneMask(input) {
-    function applyMask() {
-      var before = input.value;
-      var formatted = formatPhoneInput(before);
-      if (formatted === before) return;
-      input.value = formatted;
-      try {
-        var pos = formatted.length;
-        input.setSelectionRange(pos, pos);
-      } catch (_) {}
-    }
-
-    function isPhonePrefix(v) {
-      v = String(v || "").trim();
-      return !v || v === "+7" || v === "+7 (" || v === "+7()" || v === "+7 (";
-    }
-
-    input.addEventListener("input", applyMask);
+  function bindPhoneField(input) {
+    input.addEventListener("input", function () {
+      var filtered = filterPhoneInputValue(input.value);
+      if (filtered !== input.value) {
+        input.value = filtered;
+      }
+    });
     input.addEventListener("paste", function (event) {
       event.preventDefault();
       var text = "";
       try {
         text = (event.clipboardData || window.clipboardData).getData("text") || "";
       } catch (_) {}
-      input.value = formatPhoneInput(text);
-      try {
-        var pos = input.value.length;
-        input.setSelectionRange(pos, pos);
-      } catch (_) {}
-    });
-    input.addEventListener("focus", function () {
-      if (isPhonePrefix(input.value)) {
-        input.value = "+7 (";
-        try {
-          input.setSelectionRange(input.value.length, input.value.length);
-        } catch (_) {}
+      var filtered = filterPhoneInputValue(text);
+      var el = input;
+      var start = el.selectionStart;
+      var end = el.selectionEnd;
+      if (start == null || end == null) {
+        el.value = filtered;
+        return;
       }
+      var v = el.value;
+      el.value = v.slice(0, start) + filtered + v.slice(end);
+      try {
+        var pos = start + filtered.length;
+        el.setSelectionRange(pos, pos);
+      } catch (_) {}
     });
     input.addEventListener("blur", function () {
       var v = String(input.value || "").trim();
-      if (isPhonePrefix(v)) {
-        input.value = "";
-      } else if (v) {
-        input.value = formatPhoneInput(v);
+      if (!v) {
+        setFieldError(input, "");
+        return;
       }
-      validatePhoneOptional(input);
+      var formatted = formatPhoneDisplay(v);
+      if (formatted) {
+        input.value = formatted;
+        setFieldError(input, "");
+      } else {
+        setFieldError(input, MSG.phoneInvalid);
+      }
     });
   }
 
@@ -373,18 +460,23 @@
     return el;
   }
 
-  function syncChecklistLeadExtras(form, taskInput) {
-    if (!isChecklistLandingPage()) return;
-    var diagField = ensureDiagnosticsField(form);
-    var diag = buildDiagnosticsPayload();
-    diagField.value = diag;
+  function applyTaskPrefill(taskInput) {
     if (!taskInput || taskInput.dataset.userEdited === "1") return;
-    if (String(taskInput.value || "").trim()) return;
     var prefill = buildTaskPrefillText();
     if (prefill) {
       taskInput.value = prefill;
       taskInput.dataset.prefilled = "1";
+    } else if (taskInput.dataset.prefilled === "1") {
+      taskInput.value = "";
+      delete taskInput.dataset.prefilled;
     }
+  }
+
+  function syncChecklistLeadExtras(form, taskInput) {
+    if (!isChecklistLandingPage()) return;
+    var diagField = ensureDiagnosticsField(form);
+    diagField.value = buildDiagnosticsPayload();
+    applyTaskPrefill(taskInput);
   }
 
   document.querySelectorAll("[data-lead-form]").forEach(function (form) {
@@ -403,19 +495,13 @@
       if (el) ensureFieldChrome(el);
     });
 
-    if (phoneInput) bindPhoneMask(phoneInput);
+    if (phoneInput) bindPhoneField(phoneInput);
 
     if (taskInput) {
-      taskInput.addEventListener("input", function () {
-        if (taskInput.dataset.prefilled === "1") {
-          var expected = buildTaskPrefillText();
-          if (String(taskInput.value || "") !== expected) {
-            taskInput.dataset.userEdited = "1";
-            delete taskInput.dataset.prefilled;
-          }
-        } else {
-          taskInput.dataset.userEdited = "1";
-        }
+      taskInput.addEventListener("input", function (event) {
+        if (event && event.isTrusted === false) return;
+        taskInput.dataset.userEdited = "1";
+        delete taskInput.dataset.prefilled;
       });
     }
 
@@ -425,6 +511,7 @@
     refreshDiagnostics();
     document.addEventListener("petr:express_audit_change", refreshDiagnostics);
     document.addEventListener("petr:checklist_change", refreshDiagnostics);
+    window.addEventListener("load", refreshDiagnostics);
 
     var tokenRequested = false;
     function ensureFormToken() {
@@ -486,6 +573,16 @@
 
       syncChecklistLeadExtras(form, taskInput);
 
+      if (phoneInput) {
+        var phoneTrim = String(phoneInput.value || "").trim();
+        if (phoneTrim) {
+          var phoneFmt = formatPhoneDisplay(phoneTrim);
+          if (phoneFmt) {
+            phoneInput.value = phoneFmt;
+          }
+        }
+      }
+
       var check = validateAll();
       if (!check.ok) {
         if (status) {
@@ -518,7 +615,11 @@
       var elapsed = (Date.now() - started) / 1000;
       data.set("_elapsed", String(elapsed));
       data.set("_t", formState.token || "");
-      if (phoneInput) data.set("phone", formatPhoneInput(phoneInput.value));
+      if (phoneInput) {
+        var phoneRaw = String(phoneInput.value || "").trim();
+        var phoneOut = phoneRaw ? formatPhoneDisplay(phoneRaw) || phoneRaw : "";
+        data.set("phone", phoneOut);
+      }
       if (telegramInput) {
         var tg = String(telegramInput.value || "").trim();
         if (tg) {

@@ -523,6 +523,8 @@
         return buildSummaryText(answers);
       },
     };
+
+    notifyChange();
   }
 
   if (document.readyState === "loading") {

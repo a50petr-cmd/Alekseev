@@ -25,13 +25,13 @@ function normalize_phone_digits(string $raw): string
     if ($d === '') {
         return '';
     }
-    if ($d[0] === '8') {
-        $d = '7' . substr($d, 1);
+    if (strlen($d) === 11 && ($d[0] === '7' || $d[0] === '8')) {
+        $d = substr($d, 1);
     }
-    if ($d[0] !== '7') {
-        $d = '7' . $d;
+    if (strlen($d) !== 10) {
+        return '';
     }
-    return substr($d, 0, 11);
+    return '7' . $d;
 }
 
 function format_phone(string $digits): string
@@ -221,8 +221,8 @@ function is_spam_task(string $task): bool
 {
     $norm = mb_strtolower(str_replace('ё', 'е', $task));
     $trimmed = trim($norm);
-    if (mb_strlen($trimmed) < 15) {
-        return true;
+    if ($trimmed === '') {
+        return false;
     }
     $waPattern = '/(ват+с+ап+|вац+ап+|whats\s*app|пишите\s+(мне\s+)?в\s+(ват|вац|wh))/u';
     if (!preg_match($waPattern, $trimmed)) {
@@ -430,11 +430,12 @@ if ($name === '') {
     $errors['name'] = 'Слишком длинное имя';
 }
 
-$phoneDigits = normalize_phone_digits($phone);
+$phoneDigits = '';
 $hasPhone = false;
-if ($phone !== '' && $phoneDigits !== '' && $phoneDigits !== '7') {
+if ($phone !== '') {
+    $phoneDigits = normalize_phone_digits($phone);
     if (!is_valid_phone_digits($phoneDigits)) {
-        $errors['phone'] = 'Введите телефон полностью: +7 (___) ___-__-__';
+        $errors['phone'] = 'Проверьте номер телефона';
     } else {
         $hasPhone = true;
     }

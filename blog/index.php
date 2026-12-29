@@ -32,7 +32,7 @@ $cards = bj_render_index_cards($posts);
 <?php echo bj_head_favicon_links(); ?>
 
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261108b">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229">
   <link rel="stylesheet" href="/assets/css/blog.css?v=20261220a">
   <script type="application/ld+json">
   {
@@ -117,7 +117,7 @@ $cards = bj_render_index_cards($posts);
       <p>Самозанятый Алексеев Пётр, ИНН 505311612168 · Москва</p>
     </div>
   </footer>
-  <script src="/assets/js/consent.js"></script>
+  <script src="/assets/js/consent.js?v=20261229"></script>
 <script type="text/javascript">
    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
    m[i].l=1*new Date();
