@@ -809,34 +809,38 @@ h3 {
 }
 
 .lead-form label.check {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-start;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: start;
   font-weight: 500;
   font-size: 14px;
   cursor: pointer;
 }
 
 .lead-form label.check > span:not(.field-error) {
-  flex: 1 1 auto;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
 }
 
-.lead-form .check .field-error {
-  flex: 1 0 100%;
+.lead-form label.check > .field-error {
+  grid-column: 2;
+  grid-row: 2;
   margin-top: 2px;
 }
 
 .lead-form label.check input[type="checkbox"] {
   appearance: auto;
   -webkit-appearance: checkbox;
+  grid-column: 1;
+  grid-row: 1;
   width: 24px;
   height: 24px;
   min-width: 24px;
   min-height: 24px;
   margin: 0;
-  flex: 0 0 auto;
   accent-color: #14b8a6;
   cursor: pointer;
 }

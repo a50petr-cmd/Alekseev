@@ -18,6 +18,39 @@ const pages = [
 ];
 const widths = [360, 390, 485, 767, 1366];
 
+function measureConsentLabel() {
+  const label = document.querySelector('label.check input[name="consent"]')?.closest("label.check");
+  if (!label) return { missing: true };
+  const cb = label.querySelector('input[type="checkbox"]');
+  const textSpan = label.querySelector("span:not(.field-error)");
+  const err = label.querySelector(".field-error");
+  const labelRect = label.getBoundingClientRect();
+  const cbRect = cb.getBoundingClientRect();
+  const textRect = textSpan.getBoundingClientRect();
+  const firstLineBottom =
+    textRect.top + parseFloat(window.getComputedStyle(textSpan).lineHeight || "20");
+  const verticalOverlapFirstLine =
+    cbRect.bottom > textRect.top + 1 && cbRect.top < firstLineBottom - 1;
+  const out = {
+    checkboxRightOfText: cbRect.right <= textRect.left + 1,
+    verticalOverlapFirstLine,
+    checkboxSize: Math.min(cbRect.width, cbRect.height),
+    labelDisplay: window.getComputedStyle(label).display,
+    textWidthRatio: labelRect.width > 0 ? textRect.width / labelRect.width : 0,
+    minTouch: Math.min(cbRect.width, cbRect.height) >= 23.5,
+  };
+  if (err && !err.hidden) {
+    const errRect = err.getBoundingClientRect();
+    out.errorVisible = true;
+    out.errorBelowText = errRect.top >= textRect.bottom - 2;
+    out.noErrorOverlapText = errRect.top >= textRect.bottom - 2;
+    out.textWidthOk = out.textWidthRatio >= 0.6;
+  } else {
+    out.errorVisible = false;
+  }
+  return out;
+}
+
 const server = createServer((req, res) => {
   let path = req.url.split("?")[0];
   const file = join(root, path.replace(/^\//, ""));
@@ -27,6 +60,7 @@ const server = createServer((req, res) => {
       ".html": "text/html",
       ".js": "application/javascript",
       ".css": "text/css",
+      ".php": "application/x-httpd-php",
     };
     res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" });
     res.end(body);
@@ -45,49 +79,48 @@ const browser = await chromium.launch({
   headless: true,
 });
 const page = await browser.newPage();
+await page.route("**/api/lead.php", (route) => route.abort("failed"));
+
 const report = {};
 
 for (const { path, slug } of pages) {
-  report[slug] = {};
+  report[slug] = { normal: {}, error: {} };
   for (const w of widths) {
     await page.setViewportSize({ width: w, height: 900 });
     const url = `${base}${path}#contact`;
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await page.locator('label.check input[name="consent"]').waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+    const form = page.locator("form[data-lead-form]");
+    await form.waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
 
-    const metrics = await page.evaluate(() => {
-      const label = document.querySelector('label.check input[name="consent"]')?.closest("label.check");
-      if (!label) return { missing: true };
-      const cb = label.querySelector('input[type="checkbox"]');
-      const textSpan = label.querySelector("span:not(.field-error)");
-      const cbRect = cb.getBoundingClientRect();
-      const textRect = textSpan.getBoundingClientRect();
-      const cbStyle = window.getComputedStyle(cb);
-      const firstLineBottom = textRect.top + parseFloat(window.getComputedStyle(textSpan).lineHeight || "20");
-      const verticalOverlapFirstLine =
-        cbRect.bottom > textRect.top + 1 && cbRect.top < firstLineBottom - 1;
-      return {
-        checkboxRightOfText: cbRect.right <= textRect.left + 1,
-        verticalOverlapFirstLine,
-        checkboxSize: Math.min(cbRect.width, cbRect.height),
-        cbTop: cbRect.top,
-        textTop: textRect.top,
-        labelDisplay: window.getComputedStyle(label).display,
-        flexDirection: window.getComputedStyle(label).flexDirection,
-        minTouch: Math.min(cbRect.width, cbRect.height) >= 23.5,
-      };
-    });
+    report[slug].normal[w] = await page.evaluate(measureConsentLabel);
 
-    if (w === 360 || w === 485) {
+    await form.locator('button[type="submit"]').click();
+    await page.waitForFunction(
+      () => {
+        const err = document.querySelector('label.check .field-error');
+        return err && !err.hidden && err.textContent.includes("согласие");
+      },
+      { timeout: 5000 }
+    ).catch(() => {});
+
+    report[slug].error[w] = await page.evaluate(measureConsentLabel);
+
+    if ((w === 390 || w === 1366) && slug === "index") {
       await page.screenshot({
-        path: join(artifactsDir, `${slug}-${w}px.png`),
+        path: join(artifactsDir, `error-${slug}-${w}px.png`),
         fullPage: false,
       });
     }
-    report[slug][w] = metrics;
+    if ((w === 390 || w === 1366) && slug === "chek-list") {
+      await page.screenshot({
+        path: join(artifactsDir, `error-${slug}-${w}px.png`),
+        fullPage: false,
+      });
+    }
   }
 }
 
 await browser.close();
 server.close();
+
 console.log(JSON.stringify({ consentCheckbox: report, screenshots: artifactsDir }, null, 2));
