@@ -32,7 +32,7 @@ $cards = bj_render_index_cards($posts);
 <?php echo bj_head_favicon_links(); ?>
 
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261229h">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229i">
   <link rel="stylesheet" href="/assets/css/blog.css?v=20261220a">
   <script type="application/ld+json">
   {
