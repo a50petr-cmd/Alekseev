@@ -101,6 +101,10 @@ a {
   font-size: 12px;
 }
 
+.site-header .logo small {
+  color: color-mix(in srgb, var(--header-ink) 82%, transparent);
+}
+
 .nav {
   display: flex;
   gap: 18px;
@@ -273,6 +277,65 @@ body[data-page="blog-article"] h1,
 .cookie-consent__actions {
   min-width: 0;
   max-width: 100%;
+}
+
+.cookie-consent__text-short {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .cookie-consent {
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: 90px;
+    overflow: hidden;
+  }
+
+  .cookie-consent__inner {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+
+  .cookie-consent__text {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .cookie-consent__text-full {
+    display: none;
+  }
+
+  .cookie-consent__text-short {
+    display: inline;
+  }
+
+  .cookie-consent__actions {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: auto;
+    display: flex;
+  }
+
+  .cookie-consent__decline {
+    padding: 2px 0;
+    font-size: 10px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .cookie-consent__btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    min-height: 0;
+  }
+
+  body.cookie-consent-open .float-chat {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 h2 {
@@ -676,6 +739,18 @@ h3 {
   text-underline-offset: 2px;
 }
 
+.lead-band .lead-form-contact-note {
+  color: #d8e4dc;
+}
+
+.lead-band .lead-form .req {
+  color: #7dd3c0;
+}
+
+.lead-band .lead-form label {
+  color: #e8f0ea;
+}
+
 .lead-form {
   display: grid;
   gap: 14px;
@@ -749,6 +824,23 @@ h3 {
   flex-shrink: 0;
   accent-color: #14b8a6;
   cursor: pointer;
+}
+
+.lead-form .req {
+  color: var(--accent-deep, #115e59);
+  font-weight: 700;
+}
+
+.lead-form-contact-note {
+  margin: 0 0 12px;
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.lead-form-contact-error {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
 }
 
 .lead-form .hp {

@@ -28,7 +28,7 @@
   <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261112">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229">
   <link rel="stylesheet" href="/assets/css/v3.css?v=20261219a">
   <script type="application/ld+json">
   {
@@ -400,11 +400,12 @@
           <h2>Обсудить задачу</h2>
           <p class="lead">Первые 30 минут знакомства — бесплатно: разберём ситуацию и поймём, подходит ли формат.</p>
           <form class="lead-form" data-lead-form novalidate>
-            <label>Имя
+            <label>Имя <span class="req" aria-hidden="true">*</span>
               <input name="name" autocomplete="name" required maxlength="120" placeholder="Как к вам обращаться">
             </label>
+            <p class="lead-form-contact-note">Укажите хотя бы один способ связи: телефон, Telegram или почта.</p>
             <label>Телефон
-              <input name="phone" type="tel" autocomplete="tel" required maxlength="18" inputmode="tel" placeholder="+7 (___) ___-__-__">
+              <input name="phone" type="tel" autocomplete="tel" maxlength="18" inputmode="tel" placeholder="+7 (___) ___-__-__">
             </label>
             <label>Почта
               <input name="email" type="email" autocomplete="email" maxlength="200" placeholder="name@mail.ru">
@@ -413,11 +414,11 @@
               <input name="telegram" autocomplete="off" maxlength="64" placeholder="@username" spellcheck="false">
             </label>
             <label>Коротко о задаче
-              <textarea name="task" required maxlength="4000" placeholder="Что происходит в бизнесе и какой результат нужен"></textarea>
+              <textarea name="task" maxlength="4000" placeholder="Что происходит в бизнесе и какой результат нужен (необязательно)"></textarea>
             </label>
             <label class="check">
               <input type="checkbox" name="consent" value="1" required>
-              <span>Даю <a href="/consent.html">согласие на обработку персональных данных</a> и ознакомлен с <a href="/privacy.html">политикой конфиденциальности</a></span>
+              <span><span class="req" aria-hidden="true">*</span> Даю <a href="/consent.html">согласие на обработку персональных данных</a> и ознакомлен с <a href="/privacy.html">политикой конфиденциальности</a></span>
             </label>
             <div class="hp" aria-hidden="true">
               <label>Сайт<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
@@ -506,6 +507,6 @@
 
   <script src="/assets/js/main.js"></script>
   <script src="/assets/js/goals.js"></script>
-  <script src="/assets/js/lead-form.js"></script>
+  <script src="/assets/js/lead-form.js?v=20261229"></script>
 </body>
 </html>

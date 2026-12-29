@@ -208,6 +208,10 @@
   background: #c2410c;
 }
 
+.express-audit-results__block-fill.is-empty {
+  background: color-mix(in srgb, var(--line) 85%, transparent);
+}
+
 .express-audit-results__holes {
   margin-top: 20px;
 }

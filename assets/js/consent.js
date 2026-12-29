@@ -101,10 +101,15 @@
     banner.setAttribute("aria-label", "Уведомление об использовании cookie");
     banner.innerHTML =
       '<div class="cookie-consent__inner">' +
-      '<p class="cookie-consent__text">Сайт использует cookie и сервисы <strong>Яндекс Метрика</strong> и <strong>Google Analytics</strong>, чтобы считать посещения и улучшать сайт. Вы можете отказаться от аналитики. ' +
+      '<p class="cookie-consent__text">' +
+      '<span class="cookie-consent__text-full">Сайт использует cookie и сервисы <strong>Яндекс Метрика</strong> и <strong>Google Analytics</strong>, чтобы считать посещения и улучшать сайт. Вы можете отказаться от аналитики. ' +
       '<a href="' +
       privacyHref +
-      '">Политика конфиденциальности</a>.</p>' +
+      '">Политика конфиденциальности</a>.</span>' +
+      '<span class="cookie-consent__text-short">Cookie и счётчики аналитики. ' +
+      '<a href="' +
+      privacyHref +
+      '">Политика</a>.</span></p>' +
       '<div class="cookie-consent__actions">' +
       '<button type="button" class="cookie-consent__decline" id="cookie-consent-decline">Отключить аналитику</button>' +
       '<button type="button" class="btn btn-small cookie-consent__btn" id="cookie-consent-accept">Понятно</button>' +
