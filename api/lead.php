@@ -21,20 +21,30 @@ function digits_only(string $value): string
 
 function normalize_phone_digits(string $raw): string
 {
+    $trimmed = trim($raw);
     $d = digits_only($raw);
     if ($d === '') {
         return '';
     }
-    if (strlen($d) >= 11) {
-        return '7' . substr($d, -10);
+    $startsPlus = str_starts_with($trimmed, '+');
+    $startsPlusSeven = str_starts_with($trimmed, '+7');
+    $startsEight = str_starts_with($trimmed, '8');
+
+    if (($startsPlusSeven || $startsPlus) && $d[0] === '7') {
+        $d = substr($d, 1);
+    } elseif (strlen($d) >= 11 && ($d[0] === '7' || $d[0] === '8')) {
+        $d = substr($d, 1);
+    } elseif ($startsEight && $d[0] === '8') {
+        $d = substr($d, 1);
+    } elseif ($d[0] === '8') {
+        $d = substr($d, 1);
     }
-    if ($d[0] === '8') {
-        $d = '7' . substr($d, 1);
+
+    $d = substr($d, 0, 10);
+    if ($d === '') {
+        return '';
     }
-    if ($d[0] !== '7') {
-        $d = '7' . $d;
-    }
-    return substr($d, 0, 11);
+    return '7' . $d;
 }
 
 function format_phone(string $digits): string

@@ -494,7 +494,6 @@
     }
 
     renderProgress();
-    notifyChange();
 
     window.petrExpressAudit = {
       getAnswers: function () {
@@ -524,6 +523,8 @@
         return buildSummaryText(answers);
       },
     };
+
+    notifyChange();
   }
 
   if (document.readyState === "loading") {

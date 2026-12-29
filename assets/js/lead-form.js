@@ -15,15 +15,32 @@
     return String(value || "").replace(/\D/g, "");
   }
 
-  function normalizePhoneDigits(raw) {
+  function normalizePhoneDigits(display) {
+    var raw = String(display || "");
+    var trimmed = raw.trim();
     var d = digitsOnly(raw);
     if (!d) return "";
-    if (d.length >= 11) {
-      return "7" + d.slice(-10);
+
+    var hasPlusSeven = /^\s*\+7/.test(raw);
+    var startedWithPlus = /^\s*\+/.test(raw);
+    var startedWithEight = /^\s*8/.test(trimmed);
+
+    if ((hasPlusSeven || startedWithPlus) && d.charAt(0) === "7") {
+      d = d.slice(1);
+      if (d.length >= 11 && d.charAt(0) === "7") {
+        d = d.slice(1);
+      }
+    } else if (d.length >= 11 && (d.charAt(0) === "7" || d.charAt(0) === "8")) {
+      d = d.slice(1);
+    } else if (startedWithEight && d.charAt(0) === "8") {
+      d = d.slice(1);
+    } else if (d.charAt(0) === "8") {
+      d = d.slice(1);
     }
-    if (d.charAt(0) === "8") d = "7" + d.slice(1);
-    if (d.charAt(0) !== "7") d = "7" + d;
-    return d.slice(0, 11);
+
+    d = d.slice(0, 10);
+    if (!d) return "";
+    return "7" + d;
   }
 
   function formatPhoneFromDigits(d) {
@@ -43,8 +60,14 @@
     return out;
   }
 
-  function formatPhoneInput(raw) {
-    return formatPhoneFromDigits(normalizePhoneDigits(raw));
+  function formatPhoneInput(display) {
+    var normalized = normalizePhoneDigits(display);
+    if (!normalized) {
+      var trimmed = String(display || "").trim();
+      if (/^\s*\+/.test(trimmed)) return "+7";
+      return "";
+    }
+    return formatPhoneFromDigits(normalized);
   }
 
   function isValidPhone(raw) {
@@ -86,6 +109,85 @@
     return /chek-list-magazina\.html$/i.test(location.pathname || "");
   }
 
+  var EXPRESS_AUDIT_BLOCK_TITLES = [
+    "Зал, полки и покупательский опыт",
+    "Персонал и смены",
+    "Товар, запасы и списания",
+    "Деньги, учёт и управление",
+  ];
+
+  function loadExpressAuditAnswersFromStorage() {
+    try {
+      var raw = localStorage.getItem("pa_express_audit_v1");
+      if (!raw) return null;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr) || arr.length !== 20) return null;
+      return arr.map(function (v) {
+        if (v === 0 || v === 1 || v === 2) return v;
+        return null;
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function statusForAuditPercent(pct) {
+    if (pct >= 75) return "Крепкая база: есть точечные резервы";
+    if (pct >= 50) return "Держится на собственнике: нужна система";
+    return "Критическая зона: деньги утекают в операционке";
+  }
+
+  function expressAuditStatsFromStorage(answers) {
+    var TOTAL = 20;
+    var MAX_PER_ITEM = 2;
+    var answered = answers.filter(function (v) {
+      return v !== null && v !== undefined;
+    }).length;
+    if (!answered) return null;
+    var score = answers.reduce(function (sum, v) {
+      return sum + (typeof v === "number" ? v : 0);
+    }, 0);
+    var pct = Math.round((score / (answered * MAX_PER_ITEM)) * 100);
+    var weak = [];
+    EXPRESS_AUDIT_BLOCK_TITLES.forEach(function (title, bi) {
+      var slice = answers.slice(bi * 5, bi * 5 + 5);
+      var inBlock = slice.filter(function (v) {
+        return v !== null && v !== undefined;
+      }).length;
+      if (!inBlock) return;
+      var blockScore = slice.reduce(function (sum, v) {
+        return sum + (typeof v === "number" ? v : 0);
+      }, 0);
+      var bp = Math.round((blockScore / (inBlock * MAX_PER_ITEM)) * 100);
+      if (bp < 50) weak.push(title);
+    });
+    return {
+      answered: answered,
+      percent: pct,
+      complete: answered === TOTAL,
+      status: answered === TOTAL ? statusForAuditPercent(pct) : "",
+      weak: weak,
+    };
+  }
+
+  function getExpressAuditStats() {
+    if (window.petrExpressAudit && typeof window.petrExpressAudit.getAnsweredCount === "function") {
+      var n = window.petrExpressAudit.getAnsweredCount();
+      if (n > 0) {
+        return {
+          answered: n,
+          percent: window.petrExpressAudit.getPercent(),
+          complete: window.petrExpressAudit.isComplete(),
+          status: window.petrExpressAudit.isComplete() ? window.petrExpressAudit.getStatusText() || "" : "",
+          weak: window.petrExpressAudit.getWeakBlockTitles() || [],
+        };
+      }
+    }
+    var answers = loadExpressAuditAnswersFromStorage();
+    if (!answers) return null;
+    return expressAuditStatsFromStorage(answers);
+  }
+
   function checklistCheckedCount() {
     try {
       var raw = localStorage.getItem("pa_checklist_v1");
@@ -103,20 +205,22 @@
   function buildDiagnosticsPayload() {
     if (!isChecklistLandingPage()) return "";
     var lines = [];
-    var audit = window.petrExpressAudit;
-    if (audit && typeof audit.getAnsweredCount === "function" && audit.getAnsweredCount() > 0) {
-      var n = audit.getAnsweredCount();
-      var pct = audit.getPercent();
-      if (audit.isComplete()) {
+    var stats = getExpressAuditStats();
+    if (stats && stats.answered > 0) {
+      if (stats.complete) {
         lines.push(
-          "Экспресс-аудит: " + pct + "/100 — " + (audit.getStatusText() || "")
+          "Экспресс-аудит: " +
+            stats.percent +
+            "/100" +
+            (stats.status ? " — " + stats.status : "")
         );
       } else {
-        lines.push("Экспресс-аудит (предварительно, " + n + "/20): " + pct + "/100");
+        lines.push(
+          "Экспресс-аудит (предварительно, " + stats.answered + "/20): " + stats.percent + "/100"
+        );
       }
-      var weak = audit.getWeakBlockTitles();
-      if (weak && weak.length) {
-        lines.push("Слабые блоки: " + weak.join("; "));
+      if (stats.weak && stats.weak.length) {
+        lines.push("Слабые блоки: " + stats.weak.join("; "));
       }
     }
     var cl = checklistCheckedCount();
@@ -300,18 +404,6 @@
 
   function bindPhoneMask(input) {
     function applyMask() {
-      var digits = digitsOnly(input.value);
-      if (digits.length >= 11) {
-        var formatted = formatPhoneFromDigits(normalizePhoneDigits(digits));
-        if (formatted !== input.value) {
-          input.value = formatted;
-          try {
-            var pos = formatted.length;
-            input.setSelectionRange(pos, pos);
-          } catch (_) {}
-        }
-        return;
-      }
       var before = input.value;
       var formatted = formatPhoneInput(before);
       if (formatted === before) return;
@@ -439,6 +531,7 @@
     refreshDiagnostics();
     document.addEventListener("petr:express_audit_change", refreshDiagnostics);
     document.addEventListener("petr:checklist_change", refreshDiagnostics);
+    window.addEventListener("load", refreshDiagnostics);
 
     var tokenRequested = false;
     function ensureFormToken() {
