@@ -786,8 +786,8 @@ h3 {
 
 .lead-form input.is-invalid,
 .lead-form textarea.is-invalid {
-  border-color: #f97066;
-  outline-color: #f97066;
+  border-color: #dc2626;
+  outline-color: #dc2626;
 }
 
 .lead-form .field-error {
@@ -796,7 +796,18 @@ h3 {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
+  color: #b91c1c;
+}
+
+.lead-band .lead-form .field-error,
+.lead-band .lead-form .lead-form-contact-error {
   color: #fecaca;
+}
+
+.lead-band .lead-form input.is-invalid,
+.lead-band .lead-form textarea.is-invalid {
+  border-color: #f97066;
+  outline-color: #f97066;
 }
 
 .lead-form .field-error[hidden] {
@@ -896,13 +907,21 @@ h3 {
 }
 
 .lead-status.is-err {
-  color: #fecaca;
+  color: #b91c1c;
 }
 
 .lead-status.is-err a {
-  color: #fda29b;
+  color: #991b1b;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.lead-band .lead-form .lead-status.is-err {
+  color: #fecaca;
+}
+
+.lead-band .lead-form .lead-status.is-err a {
+  color: #fda29b;
 }
 
 .contact-strip {
@@ -1004,6 +1023,9 @@ h3 {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 22px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .case-page .prose p {

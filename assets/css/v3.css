@@ -244,6 +244,19 @@ body.v3 .btn.btn-tg:hover { background: var(--tg-deep); color: #fff; }
 .v3 .form-card .lead-form .check { color: var(--ink-2); font-weight: 400; }
 .v3 .form-card .lead-form .check a { color: var(--accent-deep); }
 .v3 .form-card .lead-form button { min-height: 52px; }
+.v3 .form-card .lead-form .field-error,
+.v3 .form-card .lead-form .lead-form-contact-error,
+.v3 .form-card .lead-form .lead-status.is-err {
+  color: #b91c1c;
+}
+.v3 .form-card .lead-form .lead-status.is-err a {
+  color: #991b1b;
+}
+.v3 .form-card .lead-form input.is-invalid,
+.v3 .form-card .lead-form textarea.is-invalid {
+  border-color: #b91c1c;
+  outline-color: #b91c1c;
+}
 
 /* ---------- внутренние страницы: общие правки ---------- */
 .v3 .page-hero, .v3 .fx-hero { padding-top: 56px; }
