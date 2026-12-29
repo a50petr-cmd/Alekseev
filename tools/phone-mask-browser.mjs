@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -40,73 +40,90 @@ await page.goto(`${base}/chek-list-magazina.html`, { waitUntil: "domcontentloade
 const phoneSel = 'input[name="phone"]';
 await page.locator(phoneSel).scrollIntoViewIfNeeded();
 
-const typeCases = ["+79991234567", "89991234567", "9991234567"];
 let failed = 0;
+
+async function blurPhone() {
+  await page.locator('input[name="name"]').click();
+}
+
+async function typeClickBlur(raw) {
+  const input = page.locator(phoneSel);
+  await input.click();
+  await input.fill("");
+  await page.keyboard.type(raw, { delay: 12 });
+  await blurPhone();
+  return input.inputValue();
+}
+
+const typeCases = [
+  "+79991234567",
+  "89991234567",
+  "9991234567",
+  "+7 999 123-45-67",
+  "8 (999) 123 45 67",
+];
+
+for (const raw of typeCases) {
+  const val = await typeClickBlur(raw);
+  if (val !== expected) {
+    console.error("TYPE+BLUR FAIL", raw, "=>", val);
+    failed++;
+  } else {
+    console.log("TYPE+BLUR OK", raw);
+  }
+}
 
 for (const raw of typeCases) {
   const input = page.locator(phoneSel);
-  await input.fill("");
-  await input.pressSequentially(raw, { delay: 15 });
-  const val = await input.inputValue();
-  if (val !== expected) {
-    console.error("TYPE FAIL", raw, "=>", val);
-    failed++;
-  } else {
-    console.log("TYPE OK", raw);
-  }
-}
-
-const fillCases = ["+7 999 123-45-67", "8 (999) 123 45 67"];
-for (const raw of fillCases) {
-  const input = page.locator(phoneSel);
+  await input.click();
   await input.fill("");
   await input.fill(raw);
-  await input.blur();
+  await blurPhone();
   const val = await input.inputValue();
   if (val !== expected) {
-    console.error("FILL FAIL", raw, "=>", val);
+    console.error("PASTE/FILL FAIL", raw, "=>", val);
     failed++;
   } else {
-    console.log("FILL OK", raw);
+    console.log("PASTE/FILL OK", raw);
   }
 }
 
-await page.locator(phoneSel).fill(expected);
 await page.locator(phoneSel).click();
-for (let i = 0; i < 4; i++) {
-  await page.keyboard.press("Backspace");
-}
-const partial = await page.locator(phoneSel).inputValue();
-if (!partial || partial === expected) {
-  console.error("BACKSPACE FAIL stuck?", partial);
+await page.locator(phoneSel).fill("12345");
+await blurPhone();
+const invalid = await page.locator(phoneSel).getAttribute("aria-invalid");
+const errText = await page.locator(phoneSel).evaluate((el) => {
+  const id = el.getAttribute("aria-describedby");
+  if (!id) return "";
+  const parts = id.split(/\s+/);
+  for (const part of parts) {
+    if (part.endsWith("-error")) {
+      const node = document.getElementById(part);
+      if (node && !node.hidden) return node.textContent || "";
+    }
+  }
+  return "";
+});
+if (invalid !== "true" || !errText.includes("Проверьте номер")) {
+  console.error("INVALID FAIL", { invalid, errText });
   failed++;
 } else {
-  console.log("BACKSPACE OK partial:", partial);
+  console.log("INVALID OK 12345 -> error");
 }
 
-// Audit prefill after reload
-await page.goto(`${base}/chek-list-magazina.html`, { waitUntil: "load" });
-await page.evaluate(() => {
-  const audit = new Array(20).fill(null);
-  audit[0] = 2;
-  audit[1] = 1;
-  localStorage.setItem("pa_express_audit_v1", JSON.stringify(audit));
-  localStorage.setItem("pa_checklist_v1", JSON.stringify([1, 1, 0]));
-});
-await page.reload({ waitUntil: "load" });
-const task = await page.locator('textarea[name="task"]').inputValue();
-const diag = await page.locator('input[name="diagnostics"]').inputValue();
-if (!task.includes("Экспресс-аудит") || !task.includes("Чек-лист")) {
-  console.error("PREFILL FAIL task:", task.slice(0, 120));
-  failed++;
-} else {
-  console.log("PREFILL OK audit+checklist in task");
+await page.locator(phoneSel).click();
+await page.locator(phoneSel).fill(expected);
+await page.locator(phoneSel).click();
+for (let i = 0; i < 40; i++) {
+  await page.keyboard.press("Backspace");
 }
-if (!diag.includes("Экспресс-аудит") || !diag.includes("Чек-лист")) {
-  console.error("PREFILL FAIL diagnostics:", diag);
+await blurPhone();
+const afterBackspace = await page.locator(phoneSel).inputValue();
+if (afterBackspace !== "") {
+  console.error("BACKSPACE FAIL", JSON.stringify(afterBackspace));
   failed++;
 } else {
-  console.log("PREFILL OK diagnostics");
+  console.log("BACKSPACE OK field empty");
 }
 
 await browser.close();

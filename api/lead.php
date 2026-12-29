@@ -21,27 +21,14 @@ function digits_only(string $value): string
 
 function normalize_phone_digits(string $raw): string
 {
-    $trimmed = trim($raw);
     $d = digits_only($raw);
     if ($d === '') {
         return '';
     }
-    $startsPlus = str_starts_with($trimmed, '+');
-    $startsPlusSeven = str_starts_with($trimmed, '+7');
-    $startsEight = str_starts_with($trimmed, '8');
-
-    if (($startsPlusSeven || $startsPlus) && $d[0] === '7') {
-        $d = substr($d, 1);
-    } elseif (strlen($d) >= 11 && ($d[0] === '7' || $d[0] === '8')) {
-        $d = substr($d, 1);
-    } elseif ($startsEight && $d[0] === '8') {
-        $d = substr($d, 1);
-    } elseif ($d[0] === '8') {
+    if (strlen($d) === 11 && ($d[0] === '7' || $d[0] === '8')) {
         $d = substr($d, 1);
     }
-
-    $d = substr($d, 0, 10);
-    if ($d === '') {
+    if (strlen($d) !== 10) {
         return '';
     }
     return '7' . $d;
@@ -443,11 +430,12 @@ if ($name === '') {
     $errors['name'] = 'Слишком длинное имя';
 }
 
-$phoneDigits = normalize_phone_digits($phone);
+$phoneDigits = '';
 $hasPhone = false;
-if ($phone !== '' && $phoneDigits !== '' && $phoneDigits !== '7') {
+if ($phone !== '') {
+    $phoneDigits = normalize_phone_digits($phone);
     if (!is_valid_phone_digits($phoneDigits)) {
-        $errors['phone'] = 'Введите телефон полностью: +7 (___) ___-__-__';
+        $errors['phone'] = 'Проверьте номер телефона';
     } else {
         $hasPhone = true;
     }
