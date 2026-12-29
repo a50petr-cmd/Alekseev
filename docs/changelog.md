@@ -1,5 +1,9 @@
 # Changelog (сайт petr-alekseev.ru)
 
+## 2026-12-29
+
+- **Безопасность:** закрыт публичный доступ к `api/data/` (в т.ч. `spam.log` с PII): корневой `.htaccess` (rewrite + расширения `.log` и др.), усилен `api/data/.htaccess`; FTP-deploy заливает только `.htaccess` в `api/data/`, серверные логи и счётчики по-прежнему в exclude.
+
 ## 2026-12-19
 
 - **Антиспам формы:** токен времени (15 с–2 ч), Origin, фильтр WhatsApp-шаблонов, повтор номера 7 дней, rate limit 3/ч, `spam.log`; цель `form_submit` только по чистым заявкам; убран `data-goal` с submit.

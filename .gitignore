@@ -2,6 +2,9 @@
 .seo-reports/
 api/smtp.local.php
 api/form.local.php
+# Служебные данные формы на хостинге (в git только .htaccess)
+api/data/*
+!api/data/.htaccess
 petr-alekseev-data/
 admin/config.local.php
 publish/config.local.php
