@@ -86,7 +86,7 @@ function bj_render_article_page(array $post, array $opts = []): string
   <meta name="theme-color" content="#0f1411">
 ' . bj_head_favicon_links() . '
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261229">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229e">
   <link rel="stylesheet" href="/assets/css/blog.css?v=20261102a">
   <script type="application/ld+json">
   {

@@ -28,7 +28,7 @@
   <link rel="icon" type="image/png" sizes="120x120" href="/favicon-120.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/css/style.css?v=20261108b">
-  <link rel="stylesheet" href="/assets/css/site.css?v=20261229">
+  <link rel="stylesheet" href="/assets/css/site.css?v=20261229e">
   <link rel="stylesheet" href="/assets/css/v3.css?v=20261229">
   <link rel="stylesheet" href="/assets/css/audit-tool.css?v=20261229">
   <style>
@@ -50,14 +50,18 @@
     .cl-result strong{font-size:1.6rem;display:block}
     .cl-result p{margin:4px 0 0}
     @media print{
-      body.theme-site{background:#fff!important;color:#000!important}
+      @page{size:A4;margin:12mm}
+      body.theme-site{background:#fff!important;color:#000!important;font-size:9pt;line-height:1.22}
       .skip,.site-header,.site-footer,#contact,.cookie-consent,#express-audit,.page-hero,.btn,.faq,.cl-result,main .wrap-s>section:not([data-checklist-part]){display:none!important}
-      .wrap-s{width:100%;max-width:none;margin:0;padding:0 12px}
-      .cl label{padding:8px 2px}
-      .cl input{-webkit-appearance:none;appearance:none;border:1px solid #000;border-radius:3px;flex:0 0 16px;width:16px;height:16px}
+      .wrap-s{width:100%;max-width:none;margin:0;padding:0}
+      .eyebrow{display:none!important}
+      section[data-checklist-part]{break-inside:avoid-page;page-break-inside:avoid;margin:0}
+      .cl{margin:0 0 4px;padding:0}
+      .cl label{padding:2px 0;gap:6px;font-size:9pt;line-height:1.2;align-items:flex-start}
+      .cl input{-webkit-appearance:none;appearance:none;border:1px solid #000;border-radius:2px;flex:0 0 11px;width:11px;height:11px;margin-top:2px}
       .cl input:checked+span{opacity:1;text-decoration:line-through}
-      h2{font-size:14pt;margin:12px 0 6px;page-break-after:avoid}
-      .cl li{page-break-inside:avoid}
+      .cl li{break-inside:avoid-page;page-break-inside:avoid;margin:0;padding:0}
+      h2{font-size:10pt;margin:5px 0 2px;line-height:1.2;page-break-after:avoid}
     }
   </style>
   <script type="application/ld+json">
@@ -372,7 +376,7 @@
           <h2>Разобрать результат</h2>
           <p class="lead">Первые 30 минут бесплатно: пришлите результат чек-листа, скажу, с чего начать.</p>
           <form class="lead-form" data-lead-form novalidate>
-            <label>Имя <span class="req" aria-hidden="true">*</span>
+            <label><span class="lead-form-fieldname">Имя<span class="req" aria-hidden="true">*</span></span>
               <input name="name" autocomplete="name" required maxlength="120" placeholder="Как к вам обращаться">
             </label>
             <p class="lead-form-contact-note">Укажите хотя бы один способ связи: телефон, Telegram или почта.</p>
@@ -390,7 +394,7 @@
             </label>
             <label class="check">
               <input type="checkbox" name="consent" value="1" required>
-              <span><span class="req" aria-hidden="true">*</span> Даю <a href="/consent.html">согласие на обработку персональных данных</a> и ознакомлен с <a href="/privacy.html">политикой конфиденциальности</a></span>
+              <span>Даю <a href="/consent.html">согласие на обработку персональных данных</a> и ознакомлен с <a href="/privacy.html">политикой конфиденциальности</a><span class="req" aria-hidden="true">*</span></span>
             </label>
             <div class="hp" aria-hidden="true">
               <label>Сайт<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
