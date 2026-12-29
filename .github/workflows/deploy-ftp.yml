@@ -84,7 +84,11 @@ jobs:
             **/.cursor/**
             **/_preview/**
             **/assets/images/draft/**
-            **/api/data/**
+            # Серверные файлы api/data/ (spam.log, phones.json, rate/) — не заливать и не трогать при sync
+            **/api/data/*.log
+            **/api/data/*.log.*
+            **/api/data/*.json
+            **/api/data/rate/**
             **/petr-alekseev-data/**
             **/blog/inbox/**
             **/blog/_data/**

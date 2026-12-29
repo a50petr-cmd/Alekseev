@@ -24,6 +24,9 @@ RewriteRule ^blog/biznes-processy-v-malom-biznese-s-chego-nachat-esli-vse-derzhi
 # Данные админки / счётчиков — не отдавать
 RewriteRule ^petr-alekseev-data(/|$) - [F,L]
 
+# Логи и служебные данные формы (spam.log, rate, phones.json) — не отдавать
+RewriteRule ^api/data(/|$) - [F,L]
+
 # Старый URL админки (Reg.ru часто режет /admin/) → новый
 RewriteRule ^admin(/.*)?$ /publish$1 [R=302,L]
 
@@ -47,7 +50,7 @@ RewriteRule ^checklists/(import|logistics)\.html$ /blog/ [R=301,L]
 
 # Закрыть служебные файлы (robots.txt, llms.txt и blog/posts.json доступны)
 <IfModule mod_authz_core.c>
-  <FilesMatch "\.(md|mjs|json|txt|bundle|example)$">
+  <FilesMatch "\.(md|mjs|json|txt|bundle|example|log|bak|sql|sqlite|db|ini|env)$">
     Require all denied
   </FilesMatch>
   <Files "robots.txt">
