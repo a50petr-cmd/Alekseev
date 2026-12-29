@@ -217,7 +217,7 @@ body.v3 .btn.btn-tg:hover { background: var(--tg-deep); color: #fff; }
 .v3 .form-card .lead-form input:not([type="checkbox"]), .v3 .form-card .lead-form textarea { border-radius: var(--r-md); border: 1px solid #c3cfc8; padding: 12px 14px; min-height: 48px; }
 .v3 .form-card .lead-form .check { display: flex; gap: 12px; align-items: flex-start; }
 .v3 .form-card .lead-form .check input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 2px; }
-.v3 .form-card .lead-form .wide, .v3 .form-card .lead-form .check, .v3 .form-card .lead-form button, .v3 .form-card .lead-form .lead-status, .v3 .form-card .lead-form .hp { grid-column: 1 / -1; }
+.v3 .form-card .lead-form .wide, .v3 .form-card .lead-form .check, .v3 .form-card .lead-form button, .v3 .form-card .lead-form .lead-status, .v3 .form-card .lead-form .hp, .v3 .form-card .lead-form .lead-form-contact-note, .v3 .form-card .lead-form .lead-form-contact-error { grid-column: 1 / -1; }
 .v3 .form-card .lead-form .check { color: var(--ink-2); font-weight: 400; }
 .v3 .form-card .lead-form .check a { color: var(--accent-deep); }
 .v3 .form-card .lead-form button { min-height: 52px; }

@@ -386,6 +386,7 @@ $phone = trim((string)($_POST['phone'] ?? ''));
 $email = trim((string)($_POST['email'] ?? ''));
 $telegram = trim((string)($_POST['telegram'] ?? ''));
 $task = trim((string)($_POST['task'] ?? ''));
+$diagnostics = trim((string)($_POST['diagnostics'] ?? ''));
 $consent = isset($_POST['consent']);
 $honeypot = trim((string)($_POST['website'] ?? ''));
 
@@ -430,28 +431,43 @@ if ($name === '') {
 }
 
 $phoneDigits = normalize_phone_digits($phone);
-if ($phone === '' || $phoneDigits === '' || $phoneDigits === '7') {
-    $errors['phone'] = 'Укажите телефон';
-} elseif (!is_valid_phone_digits($phoneDigits)) {
-    $errors['phone'] = 'Введите телефон полностью: +7 (___) ___-__-__';
+$hasPhone = false;
+if ($phone !== '' && $phoneDigits !== '' && $phoneDigits !== '7') {
+    if (!is_valid_phone_digits($phoneDigits)) {
+        $errors['phone'] = 'Введите телефон полностью: +7 (___) ___-__-__';
+    } else {
+        $hasPhone = true;
+    }
 }
 
+$hasEmail = false;
 if ($email !== '') {
     if (mb_strlen($email) > 200 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
         $errors['email'] = 'Проверьте почту, например name@mail.ru';
+    } else {
+        $hasEmail = true;
     }
 }
 
+$hasTelegram = false;
 if ($telegram !== '') {
     if (mb_strlen($telegram) > 200 || !is_valid_telegram($telegram)) {
         $errors['telegram'] = 'Введите ник Telegram, например @username';
+    } else {
+        $hasTelegram = true;
     }
 }
 
-if ($task === '') {
-    $errors['task'] = 'Опишите задачу коротко';
-} elseif (mb_strlen($task) > 4000) {
+if (!$hasPhone && !$hasEmail && !$hasTelegram) {
+    $errors['contact'] = 'Укажите хотя бы один способ связи: телефон, Telegram или почта';
+}
+
+if ($task !== '' && mb_strlen($task) > 4000) {
     $errors['task'] = 'Слишком длинное описание';
+}
+
+if ($diagnostics !== '' && mb_strlen($diagnostics) > 2000) {
+    $diagnostics = mb_substr($diagnostics, 0, 2000);
 }
 
 if (!$consent) {
@@ -464,11 +480,11 @@ if ($errors !== []) {
     exit;
 }
 
-if (is_spam_task($task)) {
+if ($task !== '' && is_spam_task($task)) {
     suspect('spam_text');
 }
 
-if (is_duplicate_phone($phoneDigits)) {
+if ($hasPhone && is_duplicate_phone($phoneDigits)) {
     suspect('dup_phone');
 }
 
@@ -483,13 +499,14 @@ if (!rate_limit_allow(client_ip())) {
 }
 
 $safeName = strip_crlf($name);
-$safePhone = strip_crlf(format_phone($phoneDigits));
+$safePhone = $hasPhone ? strip_crlf(format_phone($phoneDigits)) : 'не указано';
 $safeEmail = $email !== '' ? strip_crlf($email) : 'не указано';
 $safeTelegram = 'не указано';
 if ($telegram !== '') {
     $safeTelegram = strip_crlf('@' . extract_telegram_username($telegram));
 }
 $safeTask = str_replace("\0", '', $task);
+$safeDiagnostics = str_replace("\0", '', $diagnostics);
 
 $referer = strip_crlf((string)($_SERVER['HTTP_REFERER'] ?? ''));
 if (mb_strlen($referer) > 300) {
@@ -508,7 +525,8 @@ $bodyText = "Здравствуйте.\n\n"
     . "Почта: {$safeEmail}\n"
     . "Telegram: {$safeTelegram}\n"
     . "Страница: {$referer}\n\n"
-    . "Задача:\n{$safeTask}\n\n"
+    . ($safeDiagnostics !== '' ? "Результаты на странице:\n{$safeDiagnostics}\n\n" : '')
+    . ($safeTask !== '' ? "Задача:\n{$safeTask}\n\n" : "Задача: (не указано)\n\n")
     . "--\n"
     . "Ответить можно reply на это письмо"
     . ($email !== '' ? " или на {$safeEmail}" : '')
@@ -526,7 +544,9 @@ if (!$mailResult['ok']) {
     exit;
 }
 
-record_phone_submission($phoneDigits);
+if ($hasPhone) {
+    record_phone_submission($phoneDigits);
+}
 
 echo json_encode(['ok' => true, 'via' => $mailResult['via']], JSON_UNESCAPED_UNICODE);
 

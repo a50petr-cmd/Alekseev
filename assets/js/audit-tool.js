@@ -166,16 +166,35 @@
     }, 0);
   }
 
-  function blockScore(answers, blockIndex) {
+  function blockSlice(answers, blockIndex) {
     var start = blockIndex * 5;
-    var slice = answers.slice(start, start + 5);
-    return slice.reduce(function (sum, v) {
+    return answers.slice(start, start + 5);
+  }
+
+  function blockScore(answers, blockIndex) {
+    return blockSlice(answers, blockIndex).reduce(function (sum, v) {
       return sum + (typeof v === "number" ? v : 0);
     }, 0);
   }
 
+  function countAnsweredInBlock(answers, blockIndex) {
+    return blockSlice(answers, blockIndex).filter(function (v) {
+      return v !== null && v !== undefined;
+    }).length;
+  }
+
+  function blockPercent(answers, blockIndex) {
+    var answered = countAnsweredInBlock(answers, blockIndex);
+    if (!answered) return null;
+    var max = answered * MAX_PER_ITEM;
+    return Math.round((blockScore(answers, blockIndex) / max) * 100);
+  }
+
   function percentScore(answers) {
-    return Math.round((totalScore(answers) / MAX_SCORE) * 100);
+    var answered = countAnswered(answers);
+    if (!answered) return 0;
+    var max = answered * MAX_PER_ITEM;
+    return Math.round((totalScore(answers) / max) * 100);
   }
 
   function statusForPercent(pct) {
@@ -184,19 +203,34 @@
     return "Критическая зона: деньги утекают в операционке";
   }
 
+  function blockSummaryLine(answers, blockIndex, block) {
+    var answered = countAnsweredInBlock(answers, blockIndex);
+    if (!answered) {
+      return "• " + block.title + ": не пройден";
+    }
+    var bp = blockPercent(answers, blockIndex);
+    var sc = blockScore(answers, blockIndex);
+    if (answered === 5) {
+      return "• " + block.title + ": " + bp + "% (" + sc + "/10)";
+    }
+    return "• " + block.title + ": " + bp + "% (по " + answered + " из 5 пунктов)";
+  }
+
   function buildSummaryText(answers) {
+    var answered = countAnswered(answers);
+    var complete = answered === TOTAL;
     var pct = percentScore(answers);
-    var lines = [
-      "Экспресс-аудит розничного магазина — petr-alekseev.ru",
-      "Итог: " + pct + " из 100 — " + statusForPercent(pct),
-      "",
-      "Блоки:",
-    ];
-    BLOCKS.forEach(function (block, i) {
-      var sc = blockScore(answers, i);
+    var lines = ["Экспресс-аудит розничного магазина — petr-alekseev.ru"];
+    if (complete) {
+      lines.push("Итог: " + pct + " из 100 — " + statusForPercent(pct));
+    } else {
       lines.push(
-        "• " + block.title + ": " + Math.round((sc / 10) * 100) + "% (" + sc + "/10)"
+        "Предварительно, " + answered + " из " + TOTAL + ": " + pct + " из 100 (только по отвеченным)"
       );
+    }
+    lines.push("", "Блоки:");
+    BLOCKS.forEach(function (block, i) {
+      lines.push(blockSummaryLine(answers, i, block));
     });
     var holes = collectHoles(answers);
     if (holes.length) {
@@ -270,26 +304,34 @@
       if (answered >= 5) {
         resultsEl.classList.add("is-active");
         scoreEl.innerHTML = pct + " <span>из 100</span>";
-        statusEl.textContent = statusForPercent(pct);
-        hintEl.textContent = complete
-          ? "Все 20 пунктов отвечены — ниже приоритеты на неделю."
-          : "Предварительная оценка. Ответьте на оставшиеся пункты для полной картины.";
+        if (complete) {
+          statusEl.textContent = statusForPercent(pct);
+          hintEl.textContent = "Все 20 пунктов отвечены — ниже приоритеты на неделю.";
+        } else {
+          statusEl.textContent = "Предварительно: пройдено " + answered + " из " + TOTAL;
+          hintEl.textContent =
+            "Балл посчитан только по отвеченным пунктам. Вердикт появится после всех 20 ответов.";
+        }
 
         blocksEl.innerHTML = "";
         BLOCKS.forEach(function (block, i) {
-          var sc = blockScore(answers, i);
-          var bp = Math.round((sc / 10) * 100);
+          var bp = blockPercent(answers, i);
           var wrap = document.createElement("div");
           wrap.className = "express-audit-results__block";
           var label = document.createElement("div");
           label.className = "express-audit-results__block-label";
-          label.innerHTML =
-            "<span>" + block.title + "</span><span>" + bp + "%</span>";
+          var right = bp === null ? "не пройден" : bp + "%";
+          label.innerHTML = "<span>" + block.title + "</span><span>" + right + "</span>";
           var bar = document.createElement("div");
           bar.className = "express-audit-results__block-bar";
           var fill = document.createElement("span");
-          fill.className = "express-audit-results__block-fill" + (bp < 50 ? " is-weak" : "");
-          fill.style.width = bp + "%";
+          if (bp === null) {
+            fill.className = "express-audit-results__block-fill is-empty";
+            fill.style.width = "0%";
+          } else {
+            fill.className = "express-audit-results__block-fill" + (bp < 50 ? " is-weak" : "");
+            fill.style.width = bp + "%";
+          }
           bar.appendChild(fill);
           wrap.appendChild(label);
           wrap.appendChild(bar);
@@ -328,6 +370,10 @@
       resultsEl.classList.toggle("is-complete", complete);
     }
 
+    function notifyChange() {
+      document.dispatchEvent(new CustomEvent("petr:express_audit_change"));
+    }
+
     function renderProgress() {
       var answered = countAnswered(answers);
       progressText.textContent = "Отвечено " + answered + " из " + TOTAL;
@@ -347,6 +393,7 @@
         });
       }
       renderProgress();
+      notifyChange();
     }
 
     BLOCKS.forEach(function (block, bi) {
@@ -407,6 +454,7 @@
         b.setAttribute("aria-pressed", "false");
       });
       renderProgress();
+      notifyChange();
     });
 
     if (copyBtn) {
@@ -446,6 +494,35 @@
     }
 
     renderProgress();
+
+    window.petrExpressAudit = {
+      getAnswers: function () {
+        return answers.slice();
+      },
+      getAnsweredCount: function () {
+        return countAnswered(answers);
+      },
+      getPercent: function () {
+        return percentScore(answers);
+      },
+      isComplete: function () {
+        return countAnswered(answers) === TOTAL;
+      },
+      getStatusText: function () {
+        return countAnswered(answers) === TOTAL ? statusForPercent(percentScore(answers)) : "";
+      },
+      getWeakBlockTitles: function () {
+        var weak = [];
+        BLOCKS.forEach(function (block, i) {
+          var bp = blockPercent(answers, i);
+          if (bp !== null && bp < 50) weak.push(block.title);
+        });
+        return weak;
+      },
+      buildSummaryText: function () {
+        return buildSummaryText(answers);
+      },
+    };
   }
 
   if (document.readyState === "loading") {

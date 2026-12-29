@@ -3,12 +3,11 @@
   var ENDPOINT = "/api/lead.php";
 
   var MSG = {
-    phoneEmpty: "Укажите телефон",
     phoneInvalid: "Введите телефон полностью: +7 (___) ___-__-__",
     emailInvalid: "Проверьте почту, например name@mail.ru",
     telegramInvalid: "Введите ник Telegram, например @username",
     nameEmpty: "Укажите имя",
-    taskEmpty: "Опишите задачу коротко",
+    contactEmpty: "Укажите хотя бы один способ связи: телефон, Telegram или почта",
     consentEmpty: "Нужно согласие на обработку данных",
   };
 
@@ -47,13 +46,12 @@
 
   function isValidPhone(raw) {
     var d = normalizePhoneDigits(raw);
-    // Достаточно полного номера: +7 и ещё 10 цифр. Код оператора не проверяем.
     return d.length === 11 && d.charAt(0) === "7";
   }
 
   function isValidEmail(raw) {
     var v = String(raw || "").trim();
-    if (!v) return true;
+    if (!v) return false;
     if (/\s/.test(v)) return false;
     var parts = v.split("@");
     if (parts.length !== 2) return false;
@@ -76,9 +74,61 @@
 
   function isValidTelegram(raw) {
     var v = String(raw || "").trim();
-    if (!v) return true;
+    if (!v) return false;
     var user = extractTelegramUsername(v);
     return /^[A-Za-z0-9_]{5,32}$/.test(user);
+  }
+
+  function isChecklistLandingPage() {
+    return /chek-list-magazina\.html$/i.test(location.pathname || "");
+  }
+
+  function checklistCheckedCount() {
+    try {
+      var raw = localStorage.getItem("pa_checklist_v1");
+      if (!raw) return 0;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return 0;
+      return arr.filter(function (v) {
+        return v === 1 || v === true;
+      }).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function buildDiagnosticsPayload() {
+    if (!isChecklistLandingPage()) return "";
+    var lines = [];
+    var audit = window.petrExpressAudit;
+    if (audit && typeof audit.getAnsweredCount === "function" && audit.getAnsweredCount() > 0) {
+      var n = audit.getAnsweredCount();
+      var pct = audit.getPercent();
+      if (audit.isComplete()) {
+        lines.push(
+          "Экспресс-аудит: " + pct + "/100 — " + (audit.getStatusText() || "")
+        );
+      } else {
+        lines.push("Экспресс-аудит (предварительно, " + n + "/20): " + pct + "/100");
+      }
+      var weak = audit.getWeakBlockTitles();
+      if (weak && weak.length) {
+        lines.push("Слабые блоки: " + weak.join("; "));
+      }
+    }
+    var cl = checklistCheckedCount();
+    if (cl > 0) {
+      lines.push("Чек-лист: отмечено " + cl + " из 30");
+    }
+    return lines.join("\n").slice(0, 2000);
+  }
+
+  function buildTaskPrefillText() {
+    var diag = buildDiagnosticsPayload();
+    if (!diag) return "";
+    return (
+      "Результаты на странице чек-листа (можно дополнить своими словами):\n\n" + diag
+    );
   }
 
   function ensureFieldChrome(input) {
@@ -123,6 +173,35 @@
     }
   }
 
+  function ensureContactHint(form) {
+    var hint = form.querySelector("[data-lead-contact-hint-error]");
+    if (!hint) {
+      hint = document.createElement("p");
+      hint.className = "field-error lead-form-contact-error";
+      hint.setAttribute("data-lead-contact-hint-error", "");
+      hint.setAttribute("role", "alert");
+      hint.hidden = true;
+      var anchor = form.querySelector('[name="telegram"]');
+      if (anchor && anchor.parentElement) {
+        anchor.parentElement.insertAdjacentElement("afterend", hint);
+      } else {
+        form.insertBefore(hint, form.querySelector("[type=submit]"));
+      }
+    }
+    return hint;
+  }
+
+  function setContactGroupError(form, message) {
+    var hint = ensureContactHint(form);
+    if (message) {
+      hint.textContent = message;
+      hint.hidden = false;
+    } else {
+      hint.textContent = "";
+      hint.hidden = true;
+    }
+  }
+
   function validateName(input) {
     var v = String(input.value || "").trim();
     if (!v) {
@@ -133,12 +212,12 @@
     return true;
   }
 
-  function validatePhone(input) {
+  function validatePhoneOptional(input) {
+    if (!input) return true;
     var v = String(input.value || "").trim();
-    var digits = normalizePhoneDigits(v);
-    if (!v || !digits || digits === "7") {
-      setFieldError(input, MSG.phoneEmpty);
-      return false;
+    if (!v) {
+      setFieldError(input, "");
+      return true;
     }
     if (!isValidPhone(v)) {
       setFieldError(input, MSG.phoneInvalid);
@@ -148,7 +227,8 @@
     return true;
   }
 
-  function validateEmail(input) {
+  function validateEmailOptional(input) {
+    if (!input) return true;
     var v = String(input.value || "").trim();
     if (!v) {
       setFieldError(input, "");
@@ -162,7 +242,8 @@
     return true;
   }
 
-  function validateTelegram(input) {
+  function validateTelegramOptional(input) {
+    if (!input) return true;
     var v = String(input.value || "").trim();
     if (!v) {
       setFieldError(input, "");
@@ -176,12 +257,31 @@
     return true;
   }
 
-  function validateTask(input) {
-    var v = String(input.value || "").trim();
-    if (!v) {
-      setFieldError(input, MSG.taskEmpty);
+  function hasAnyContact(phoneInput, emailInput, telegramInput) {
+    if (phoneInput && isValidPhone(phoneInput.value)) return true;
+    if (emailInput && isValidEmail(emailInput.value)) return true;
+    if (telegramInput && isValidTelegram(telegramInput.value)) return true;
+    return false;
+  }
+
+  function validateContactGroup(form, phoneInput, emailInput, telegramInput) {
+    var phoneOk = validatePhoneOptional(phoneInput);
+    var emailOk = validateEmailOptional(emailInput);
+    var telegramOk = validateTelegramOptional(telegramInput);
+    if (!phoneOk || !emailOk || !telegramOk) {
+      setContactGroupError(form, "");
       return false;
     }
+    if (!hasAnyContact(phoneInput, emailInput, telegramInput)) {
+      setContactGroupError(form, MSG.contactEmpty);
+      return false;
+    }
+    setContactGroupError(form, "");
+    return true;
+  }
+
+  function validateTaskOptional(input) {
+    if (!input) return true;
     setFieldError(input, "");
     return true;
   }
@@ -240,7 +340,7 @@
       } else if (v) {
         input.value = formatPhoneInput(v);
       }
-      validatePhone(input);
+      validatePhoneOptional(input);
     });
   }
 
@@ -262,6 +362,31 @@
       });
   }
 
+  function ensureDiagnosticsField(form) {
+    var el = form.querySelector('[name="diagnostics"]');
+    if (!el) {
+      el = document.createElement("input");
+      el.type = "hidden";
+      el.name = "diagnostics";
+      form.appendChild(el);
+    }
+    return el;
+  }
+
+  function syncChecklistLeadExtras(form, taskInput) {
+    if (!isChecklistLandingPage()) return;
+    var diagField = ensureDiagnosticsField(form);
+    var diag = buildDiagnosticsPayload();
+    diagField.value = diag;
+    if (!taskInput || taskInput.dataset.userEdited === "1") return;
+    if (String(taskInput.value || "").trim()) return;
+    var prefill = buildTaskPrefillText();
+    if (prefill) {
+      taskInput.value = prefill;
+      taskInput.dataset.prefilled = "1";
+    }
+  }
+
   document.querySelectorAll("[data-lead-form]").forEach(function (form) {
     var started = Date.now();
     var formState = { token: "" };
@@ -280,6 +405,27 @@
 
     if (phoneInput) bindPhoneMask(phoneInput);
 
+    if (taskInput) {
+      taskInput.addEventListener("input", function () {
+        if (taskInput.dataset.prefilled === "1") {
+          var expected = buildTaskPrefillText();
+          if (String(taskInput.value || "") !== expected) {
+            taskInput.dataset.userEdited = "1";
+            delete taskInput.dataset.prefilled;
+          }
+        } else {
+          taskInput.dataset.userEdited = "1";
+        }
+      });
+    }
+
+    function refreshDiagnostics() {
+      syncChecklistLeadExtras(form, taskInput);
+    }
+    refreshDiagnostics();
+    document.addEventListener("petr:express_audit_change", refreshDiagnostics);
+    document.addEventListener("petr:checklist_change", refreshDiagnostics);
+
     var tokenRequested = false;
     function ensureFormToken() {
       if (tokenRequested) return;
@@ -290,9 +436,8 @@
     setTimeout(ensureFormToken, 0);
 
     if (nameInput) nameInput.addEventListener("blur", function () { validateName(nameInput); });
-    if (emailInput) emailInput.addEventListener("blur", function () { validateEmail(emailInput); });
-    if (telegramInput) telegramInput.addEventListener("blur", function () { validateTelegram(telegramInput); });
-    if (taskInput) taskInput.addEventListener("blur", function () { validateTask(taskInput); });
+    if (emailInput) emailInput.addEventListener("blur", function () { validateEmailOptional(emailInput); });
+    if (telegramInput) telegramInput.addEventListener("blur", function () { validateTelegramOptional(telegramInput); });
     if (consentInput) {
       consentInput.addEventListener("change", function () { validateConsent(consentInput); });
       consentInput.addEventListener("blur", function () { validateConsent(consentInput); });
@@ -301,19 +446,26 @@
     function validateAll() {
       var ok = true;
       var firstInvalid = null;
-      function run(fn, el) {
-        if (!el) return;
-        if (!fn(el)) {
+      function run(fn) {
+        if (!fn()) {
           ok = false;
-          if (!firstInvalid) firstInvalid = el;
+          if (!firstInvalid) {
+            if (phoneInput && phoneInput.getAttribute("aria-invalid") === "true") firstInvalid = phoneInput;
+            else if (emailInput && emailInput.getAttribute("aria-invalid") === "true") firstInvalid = emailInput;
+            else if (telegramInput && telegramInput.getAttribute("aria-invalid") === "true") firstInvalid = telegramInput;
+            else if (nameInput && nameInput.getAttribute("aria-invalid") === "true") firstInvalid = nameInput;
+            else if (consentInput && consentInput.getAttribute("aria-invalid") === "true") firstInvalid = consentInput;
+          }
         }
       }
-      run(validateName, nameInput);
-      run(validatePhone, phoneInput);
-      run(validateEmail, emailInput);
-      run(validateTelegram, telegramInput);
-      run(validateTask, taskInput);
-      run(validateConsent, consentInput);
+      run(function () { return validateName(nameInput); });
+      run(function () { return validateContactGroup(form, phoneInput, emailInput, telegramInput); });
+      run(function () { return validateTaskOptional(taskInput); });
+      run(function () { return validateConsent(consentInput); });
+      if (!ok && !firstInvalid) {
+        var hint = form.querySelector("[data-lead-contact-hint-error]");
+        if (hint && !hint.hidden && phoneInput) firstInvalid = phoneInput;
+      }
       return { ok: ok, firstInvalid: firstInvalid };
     }
 
@@ -331,6 +483,8 @@
         }
         return;
       }
+
+      syncChecklistLeadExtras(form, taskInput);
 
       var check = validateAll();
       if (!check.ok) {
@@ -351,7 +505,6 @@
         status.className = "lead-status";
       }
 
-      // urlencoded: Reg.ru/nginx отдаёт 403 на multipart/form-data к /api/lead.php
       var data = new URLSearchParams();
       Array.prototype.forEach.call(form.elements, function (el) {
         if (!el.name || el.disabled) return;
@@ -378,7 +531,13 @@
 
       function formLocationForPage() {
         var path = (location.pathname || "").toLowerCase();
-        return path.indexOf("operations-director") !== -1 ? "operations_director" : path.indexOf("audit-biznes-processov") !== -1 ? "audit" : "home";
+        return path.indexOf("operations-director") !== -1
+          ? "operations_director"
+          : path.indexOf("audit-biznes-processov") !== -1
+            ? "audit"
+            : path.indexOf("chek-list-magazina") !== -1
+              ? "checklist"
+              : "home";
       }
 
       function showSuccess(opts) {
@@ -394,6 +553,12 @@
         [nameInput, phoneInput, emailInput, telegramInput, taskInput, consentInput].forEach(function (el) {
           if (el) setFieldError(el, "");
         });
+        setContactGroupError(form, "");
+        if (taskInput) {
+          delete taskInput.dataset.userEdited;
+          delete taskInput.dataset.prefilled;
+        }
+        refreshDiagnostics();
         if (status) {
           status.hidden = false;
           status.textContent = "Заявка отправлена. Отвечу в ближайшее время.";
@@ -403,6 +568,7 @@
 
       function showError(serverErrors, opts) {
         if (serverErrors && typeof serverErrors === "object") {
+          if (serverErrors.contact) setContactGroupError(form, serverErrors.contact);
           if (serverErrors.phone && phoneInput) setFieldError(phoneInput, serverErrors.phone);
           if (serverErrors.email && emailInput) setFieldError(emailInput, serverErrors.email);
           if (serverErrors.telegram && telegramInput) setFieldError(telegramInput, serverErrors.telegram);
